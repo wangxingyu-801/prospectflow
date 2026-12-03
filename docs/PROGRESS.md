@@ -10,7 +10,7 @@
 - [x] 对照导师反馈，确定作品集交付标准和时间预算。
 - [x] 配置并验证 Node.js 24 LTS、npm 和 Python 3.13 虚拟环境。
 - [x] 核对 Activepieces 的触发方式、运行输出和 Google Sheets 表头。
-- [ ] 创建空的 GitHub 仓库并验证能推送本地 `main`。
+- [x] 创建私有 GitHub 仓库，连接 `origin`，并验证推送本地 `main`。
 
 ## 作品集交付标准
 
@@ -47,6 +47,8 @@ backend/.venv/bin/python --version
 backend/.venv/bin/python -m pip --version
 ```
 
-`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。Phase 1 的剩余任务是创建 GitHub 远端并验证推送。
+`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。首次推送后已核对本地 `main` 和 GitHub 上的 `main` 指向同一提交。Phase 1 完成。
+
+Phase 2 从初始化 React + TypeScript 项目和验证 Vite 默认页面开始。
 
 环境和原型交接验证通过、远端仓库连接完成后，再进入 Phase 2。
