@@ -1,6 +1,6 @@
 # Nordic Prospect AI 开发记录
 
-更新日期（用户本地）2026-12-02
+更新日期（用户本地）2026-12-04
 
 ## Phase 1 进度
 
@@ -8,7 +8,7 @@
 - [x] 记录 V1 用户流程、前后端职责及原型已知行为。
 - [x] 建立 `main` 本地 Git 仓库、目录结构及忽略规则。
 - [x] 对照导师反馈，确定作品集交付标准和时间预算。
-- [ ] 配置并验证 Node.js 24 LTS、npm 和 Python 3.13 虚拟环境。
+- [x] 配置并验证 Node.js 24 LTS、npm 和 Python 3.13 虚拟环境。
 - [ ] 核对 Activepieces 的触发方式、运行输出和 Google Sheets 表头。
 - [ ] 创建空的 GitHub 仓库并验证能推送本地 `main`。
 
@@ -29,8 +29,16 @@
 
 ## 环境与下一步
 
-本机是 Apple Silicon，Git 2.39.5 和系统 Python 3.9.6 可用。终端未找到 Node.js、npm、GitHub CLI 或 `code` 命令。当前会话访问官方下载站点和 GitHub 时无法解析域名。
+在 Apple Silicon Mac 的工作区内安装并验证了 Node.js 24.23.0、npm 11.21.3 和 Python 3.13.18。安装目录是项目旁边的 `../work/nordic-runtime/`。在项目根目录运行以下命令可在当前终端使用 Node.js 并检查虚拟环境。
 
-在 macOS 安装 Node.js 24 LTS 和 Python 3.13 后，从项目根目录执行 `node --version`、`npm --version`、`python3.13 --version`。然后为后端创建 `backend/.venv`，运行 `backend/.venv/bin/python --version` 验证。npm 管理前端依赖，虚拟环境隔离后端依赖。
+```bash
+export PATH="$PWD/../work/nordic-runtime/node/node-v24.23.0-darwin-arm64/bin:$PATH"
+node --version
+npm --version
+backend/.venv/bin/python --version
+backend/.venv/bin/python -m pip --version
+```
+
+`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。下一步核对 Activepieces 的触发方式、运行输出和 Google Sheets 表头。
 
 环境和原型交接验证通过、远端仓库连接完成后，再进入 Phase 2。
