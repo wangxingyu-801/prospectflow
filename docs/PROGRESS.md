@@ -52,15 +52,17 @@ backend/.venv/bin/python -m pip --version
 ## Phase 2 进度
 
 - [x] 在 `frontend/` 初始化 React、TypeScript、Vite 和 Tailwind CSS。生产构建、代码检查及本地 HTTP 检查均已通过。
-- [ ] 搭建应用导航和页面路由。
-- [ ] 接入模拟数据并完成 Dashboard、企业搜索、客户列表和企业详情的交互。
+- [x] 搭建 Dashboard、Discover、Prospects 和企业详情路由。使用同一份模拟数据展示销售阶段、待跟进名单和搜索结果。
+- [x] 在浏览器核对阶段分布共 8 家、待跟进 3 家，验证瑞典筛选、公司详情刷新和返回列表。
+- [ ] 完善前端的详情信息和筛选体验，并按发布流程核对界面截图。
 
-从项目根目录执行以下命令启动前端。浏览器打开 `http://127.0.0.1:5173/`，能看到 Nordic Prospect AI 启动页。
+从项目根目录执行以下命令，构建并预览这一版前端。打开 `http://127.0.0.1:5174/` 查看 Dashboard。
 
 ```bash
 export PATH="$PWD/../work/nordic-runtime/node/node-v24.23.0-darwin-arm64/bin:$PATH"
 cd frontend
-npm run dev -- --host 127.0.0.1
+npm run build
+npm run preview -- --host 127.0.0.1 --port 5174
 ```
 
-环境和原型交接验证通过、远端仓库连接完成后，再进入 Phase 2。
+前端搜索目前筛选的是 8 条模拟记录。真实搜索接入后，需重新核对搜索结果、销售阶段和客户列表的统计，再把发布版截图放进 README。
