@@ -25,7 +25,11 @@
 
 据已有项目记录，Activepieces 调用 Tavily 搜索北欧 SaaS 企业，提取结构化信息，查重后将新增企业及来源链接存入 Google Sheets，并生成由人工审核的邮件草稿。Scrive 是已存在企业的查重案例，Fintower 是新增案例。当前开发会话尚未重新运行这两个案例。
 
-核对时记录触发方式、输入字段、结果是通过响应返回还是从表格读取、表头和查重键。用于 Git 的资料只保留字段名和去敏示例。原始工作流导出如需存放在项目内，放入已忽略的 `docs/private/`。
+已查看 `Weekly Nordic SaaS Prospect Research` 和 `Prospects` 工作表。发布版本每周一 09:00（Europe/Stockholm）触发，调用 `Nordic SaaS Prospecting Agent`。搜索条件写在该步骤的 `Prompt` 中，要求按标准化域名查重，有可靠来源的新企业才写入表格，邮件仅生成草稿。流程画布只有定时和代理两个节点。尚未查看历史运行中的代理输出，因此暂未确认其实际返回字段。
+
+`Prospects` 的第一行有 16 个字段：`Run_Date`、`Company`、`Domain`、`Market`、`Product_or_Service`、`Customer_Type`、`Pricing_Signal`、`Buyer_Roles`、`Verified_Contact_if_Public`、`Fit_Score`、`Fit_Reason`、`Source_URLs`、`Email_Subject`、`Email_Draft`、`Confidence`、`Review_Status`。
+
+用于 Git 的资料只保留字段名和去敏示例。原始工作流导出如需存放在项目内，放入已忽略的 `docs/private/`。
 
 ## 环境与下一步
 
@@ -39,6 +43,6 @@ backend/.venv/bin/python --version
 backend/.venv/bin/python -m pip --version
 ```
 
-`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。下一步核对 Activepieces 的触发方式、运行输出和 Google Sheets 表头。
+`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。下一步查看 Activepieces 历史运行的代理输出。
 
 环境和原型交接验证通过、远端仓库连接完成后，再进入 Phase 2。
