@@ -1,0 +1,47 @@
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Market = Literal["Sweden", "Denmark", "Finland", "Norway"]
+Stage = Literal["Discovered", "Qualified", "Contacted", "Replied"]
+
+
+class Prospect(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    domain: str
+    market: Market
+    industry: str
+    stage: Stage
+    score: int = Field(ge=0, le=100)
+    follow_up: bool = Field(alias="followUp")
+    description: str
+    fit_reason: str = Field(alias="fitReason")
+
+    def matches_keyword(self, keyword: str) -> bool:
+        fields = (self.name, self.domain, self.industry, self.description)
+        return any(keyword in value.casefold() for value in fields)
+
+
+class DiscoveryQuery(BaseModel):
+    market: Market | None = None
+    keyword: str = Field(default="", max_length=100)
+
+
+class DiscoveryResults(BaseModel):
+    results: list[Prospect]
+
+
+
+class DiscoveryJobRequest(DiscoveryQuery):
+    source: Literal["demo", "webhook_test"] = "demo"
+
+
+class DiscoveryJob(BaseModel):
+    id: UUID
+    status: Literal["queued", "running", "succeeded", "failed"]
+    results: list[Prospect] | None = None
+    error: str | None = None

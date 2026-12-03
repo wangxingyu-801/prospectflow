@@ -1,64 +1,116 @@
 import { Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { fetchProspects } from '../api'
+import { useSearchParams } from 'react-router'
+import { fetchDiscoveryJob, submitDiscoveryJob } from '../api'
+import type { DiscoveryJob } from '../api'
 import { ProspectTable } from '../ProspectTable'
 import { markets } from '../prospects'
 import type { Prospect } from '../prospects'
 
 export function Discover({ prospects }: { prospects: Prospect[] }) {
-  const [filters, setFilters] = useState<{ market: string; keyword: string } | null>(null)
-  const [result, setResult] = useState<{ status: 'loading' | 'error' } | { status: 'ready'; rows: Prospect[] }>(
-    { status: 'ready', rows: prospects },
-  )
+  const [params, setParams] = useSearchParams()
+  const jobId = params.get('job')
+  const [job, setJob] = useState<DiscoveryJob | null>(null)
+  const [pollError, setPollError] = useState<{ id: string; message: string } | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const submission = useRef<AbortController | null>(null)
+
+  useEffect(() => () => submission.current?.abort(), [])
 
   useEffect(() => {
-    if (!filters) return
+    if (!jobId) return
     const request = new AbortController()
-    fetchProspects(filters, request.signal).then(
-      (rows) => { if (!request.signal.aborted) setResult({ status: 'ready', rows }) },
-      () => { if (!request.signal.aborted) setResult({ status: 'error' }) },
-    )
-    return () => request.abort()
-  }, [filters])
+    let timer: number | undefined
 
-  function search(event: SubmitEvent<HTMLFormElement>) {
+    async function poll(id: string) {
+      try {
+        const next = await fetchDiscoveryJob(id, request.signal)
+        if (request.signal.aborted) return
+        setJob(next)
+        setPollError(null)
+        if (next.status === 'queued' || next.status === 'running') {
+          timer = window.setTimeout(() => void poll(id), 1200)
+        }
+      } catch (error) {
+        if (!request.signal.aborted) {
+          const message = error instanceof Error ? error.message : 'Could not read the search status.'
+          setPollError({ id, message })
+        }
+      }
+    }
+
+    void poll(jobId)
+    return () => {
+      request.abort()
+      window.clearTimeout(timer)
+    }
+  }, [jobId])
+
+  async function search(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submission.current) return
+
     const values = new FormData(event.currentTarget)
-    setResult({ status: 'loading' })
-    setFilters({
-      keyword: String(values.get('keyword') ?? '').trim(),
-      market: String(values.get('market') ?? ''),
-    })
+    const keyword = String(values.get('keyword') ?? '').trim()
+    const market = String(values.get('market') ?? '')
+    const request = new AbortController()
+    submission.current = request
+    setSubmitting(true)
+    setSubmitError('')
+
+    try {
+      const queued = await submitDiscoveryJob({ keyword, market: market || undefined }, request.signal)
+      if (!request.signal.aborted) {
+        setJob(queued)
+        setPollError(null)
+        setParams({ job: queued.id, keyword, market })
+      }
+    } catch {
+      if (!request.signal.aborted) setSubmitError('Could not submit the search. Please try again.')
+    } finally {
+      submission.current = null
+      if (!request.signal.aborted) setSubmitting(false)
+    }
   }
+
+  const currentJob = jobId && job?.id === jobId ? job : null
+  const error = pollError?.id === jobId ? pollError.message : currentJob?.error
+  const rows = jobId ? currentJob?.results : prospects
+  const pending = jobId && !error && !rows
+  const waitingLabel = currentJob?.status === 'running' ? 'Searching in the background…' : 'Search submitted. Waiting for results…'
 
   return (
     <>
       <header className="page-heading">
         <div><h1>Discover</h1><p>Find companies by market, name, or industry in the demo dataset.</p></div>
       </header>
-      <form className="panel search-form" onSubmit={search}>
-        <label>Company or industry<input name="keyword" maxLength={100} placeholder="e.g. workflow automation" /></label>
+      <form className="panel search-form" onSubmit={(event) => void search(event)}>
+        <label>Company or industry
+          <input key={jobId} name="keyword" maxLength={100} defaultValue={params.get('keyword') ?? ''} placeholder="e.g. workflow automation" />
+        </label>
         <label>Market
-          <select name="market" defaultValue="">
+          <select key={jobId} name="market" defaultValue={params.get('market') ?? ''}>
             <option value="">All markets</option>
             {markets.map((market) => <option key={market}>{market}</option>)}
           </select>
         </label>
-        <button className="button button-primary" type="submit"><Search size={16} aria-hidden="true" /> Search</button>
+        <button className="button button-primary disabled:opacity-65" type="submit" disabled={submitting}>
+          <Search size={16} aria-hidden="true" /> {submitting ? 'Submitting…' : 'Search'}
+        </button>
       </form>
+      {submitError && <p className="panel empty-state mb-4" role="alert">{submitError}</p>}
       <section className="panel" aria-labelledby="results-heading">
         <div className="panel-heading">
           <div>
-            <h2 id="results-heading">{filters ? 'Search results' : 'Demo companies'}</h2>
-            {result.status === 'ready' && (
-              <p role="status">{result.rows.length} {result.rows.length === 1 ? 'company' : 'companies'}</p>
-            )}
+            <h2 id="results-heading">{jobId ? 'Search results' : 'Demo companies'}</h2>
+            {rows && <p role="status">{rows.length} {rows.length === 1 ? 'company' : 'companies'}</p>}
           </div>
         </div>
-        {result.status === 'loading' && <p className="empty-state" role="status">Searching…</p>}
-        {result.status === 'error' && <p className="empty-state" role="alert">Search failed. Submit the search again to retry.</p>}
-        {result.status === 'ready' && <ProspectTable rows={result.rows} />}
+        {pending && <p className="empty-state" role="status">{waitingLabel}</p>}
+        {error && <p className="empty-state" role="alert">{error}</p>}
+        {rows && <ProspectTable rows={rows} />}
       </section>
     </>
   )

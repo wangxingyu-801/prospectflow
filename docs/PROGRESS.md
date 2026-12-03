@@ -64,6 +64,8 @@ backend/.venv/bin/python -m pip --version
 - [x] 验证直连接口、代理接口、空结果、非法参数和浏览器搜索；瑞典与 `workflow` 组合查询返回 Birchflow。
 - [x] 建立 `POST /api/discovery/activepieces`，使用模拟响应验证请求格式、响应结构和超时处理。
 - [x] 发布并验证独立 Activepieces 测试流程。通过本地 FastAPI 发起已认证请求，云端返回 HTTP 200 和 `{"results":[]}`。缺少或使用错误认证头的两次请求均未得到测试结果，Activepieces 返回 HTTP 500。
+- [x] 建立 `POST /api/discovery/jobs` 提交任务及 `GET /api/discovery/jobs/{id}` 查询状态。浏览器按任务 ID 查询结果，刷新后可恢复同一任务。
+- [x] 用演示数据和已认证的云端测试 Webhook 验证后台任务。云端测试经历 `queued → running → succeeded`，结果为测试流程返回的空列表。
 - [ ] 将真实搜索接到 Webhook 并验证返回结果。
 
 从项目根目录打开两个终端窗口。第一个启动后端，首次安装依赖时先执行第一行。
@@ -85,6 +87,8 @@ npm run preview -- --host 127.0.0.1 --port 5174
 FastAPI 目前筛选的是 8 条模拟记录。真实搜索接入后，需重新核对搜索结果、销售阶段和客户列表的统计，再把发布版截图放进 README。
 
 独立测试流程 `Nordic Prospect AI - Webhook Test` 使用 Catch Webhook 和 Return Response，固定返回 `{"results":[]}`。同步端点只用于连通性测试。历史搜索耗时约五分钟，超过 Activepieces 在触发器中标明的 30 秒同步响应限制。真实搜索应作为异步任务接入。后端使用 `NordicProspectAI/0.1` 标识自己的 HTTP 请求。本地 Webhook 设置保存在已忽略的 `backend/.env`。从项目根目录执行以下命令可在启动后端时加载测试配置。
+
+当前任务状态保存在 FastAPI 单进程内存中，刷新网页可以恢复查询，重启后端会清除任务。后续接入真实工作流时，云端异步启动搜索并按任务 ID 存放结果，FastAPI 通过短请求查询状态。
 
 ```bash
 set -a
