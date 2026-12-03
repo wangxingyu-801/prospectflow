@@ -49,6 +49,18 @@ backend/.venv/bin/python -m pip --version
 
 `backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。首次推送后已核对本地 `main` 和 GitHub 上的 `main` 指向同一提交。Phase 1 完成。
 
-Phase 2 从初始化 React + TypeScript 项目和验证 Vite 默认页面开始。
+## Phase 2 进度
+
+- [x] 在 `frontend/` 初始化 React、TypeScript、Vite 和 Tailwind CSS。生产构建、代码检查及本地 HTTP 检查均已通过。
+- [ ] 搭建应用导航和页面路由。
+- [ ] 接入模拟数据并完成 Dashboard、企业搜索、客户列表和企业详情的交互。
+
+从项目根目录执行以下命令启动前端。浏览器打开 `http://127.0.0.1:5173/`，能看到 Nordic Prospect AI 启动页。
+
+```bash
+export PATH="$PWD/../work/nordic-runtime/node/node-v24.23.0-darwin-arm64/bin:$PATH"
+cd frontend
+npm run dev -- --host 127.0.0.1
+```
 
 环境和原型交接验证通过、远端仓库连接完成后，再进入 Phase 2。
