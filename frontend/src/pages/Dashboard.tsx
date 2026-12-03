@@ -1,9 +1,10 @@
 import { ArrowRight, Bell, Building2, Compass, Globe2, Layers3 } from 'lucide-react'
 import { Link } from 'react-router'
 import { ProspectTable } from '../ProspectTable'
-import { prospects, stages } from '../prospects'
+import { stages } from '../prospects'
+import type { Prospect } from '../prospects'
 
-export function Dashboard() {
+export function Dashboard({ prospects }: { prospects: Prospect[] }) {
   const followUps = prospects.filter((company) => company.followUp)
   const metrics = [
     { label: 'Total prospects', value: prospects.length, icon: Building2 },
@@ -46,7 +47,7 @@ export function Dashboard() {
                 <li key={stage}>
                   <span>{stage}</span>
                   <span className="bar-track" aria-hidden="true">
-                    <span data-stage={stage} style={{ width: `${100 * count / prospects.length}%` }} />
+                    <span data-stage={stage} style={{ width: `${100 * count / (prospects.length || 1)}%` }} />
                   </span>
                   <strong>{count}</strong>
                 </li>

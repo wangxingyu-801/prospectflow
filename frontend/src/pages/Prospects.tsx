@@ -1,9 +1,10 @@
 import { ArrowLeft } from 'lucide-react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ProspectTable, StageLabel } from '../ProspectTable'
-import { markets, prospects, stages } from '../prospects'
+import { markets, stages } from '../prospects'
+import type { Prospect } from '../prospects'
 
-export function ProspectList() {
+export function ProspectList({ prospects }: { prospects: Prospect[] }) {
   const [filters, setFilters] = useSearchParams()
   const market = markets.find((value) => value === filters.get('market')) ?? ''
   const stage = stages.find((value) => value === filters.get('stage')) ?? ''
@@ -53,7 +54,7 @@ export function ProspectList() {
   )
 }
 
-export function ProspectDetail() {
+export function ProspectDetail({ prospects }: { prospects: Prospect[] }) {
   const { prospectId } = useParams()
   const { state } = useLocation()
   const company = prospects.find((item) => item.id === prospectId)

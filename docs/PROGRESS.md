@@ -57,7 +57,21 @@ backend/.venv/bin/python -m pip --version
 - [x] 从 Dashboard 跳转到待跟进名单。客户列表支持按市场、销售阶段和待跟进状态筛选，详情显示模拟评分依据。
 - [x] 验证组合筛选、空结果、清除筛选、刷新以及从详情返回后保留筛选。
 
-从项目根目录执行以下命令，构建并预览这一版前端。打开 `http://127.0.0.1:5174/` 查看 Dashboard。
+## Phase 3 进度
+
+- [x] 建立 FastAPI 健康检查 `GET /api/health` 和搜索接口 `GET /api/prospects`。演示数据集中在 `backend/data/prospects.json`，Pydantic 在加载时校验字段和评分范围。
+- [x] React 通过 Vite 的 `/api` 代理读取后端数据。Discover 把市场和关键词作为查询参数发给 FastAPI；Dashboard、列表和详情使用同一份后端数据。
+- [x] 验证直连接口、代理接口、空结果、非法参数和浏览器搜索；瑞典与 `workflow` 组合查询返回 Birchflow。
+- [ ] 接入 Activepieces 搜索工作流并验证返回结果。
+
+从项目根目录打开两个终端窗口。第一个启动后端，首次安装依赖时先执行第一行。
+
+```bash
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+第二个终端构建并预览前端。打开 `http://127.0.0.1:5174/` 查看 Dashboard，打开 `http://127.0.0.1:8000/docs` 查看 API 文档。
 
 ```bash
 export PATH="$PWD/../work/nordic-runtime/node/node-v24.23.0-darwin-arm64/bin:$PATH"
@@ -66,4 +80,4 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 5174
 ```
 
-前端搜索目前筛选的是 8 条模拟记录。Phase 3 开始建立 FastAPI 接口并接通前后端。真实搜索接入后，需重新核对搜索结果、销售阶段和客户列表的统计，再把发布版截图放进 README。
+FastAPI 目前筛选的是 8 条模拟记录。真实搜索接入后，需重新核对搜索结果、销售阶段和客户列表的统计，再把发布版截图放进 README。

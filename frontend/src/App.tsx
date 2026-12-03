@@ -1,8 +1,11 @@
 import { Compass, LayoutDashboard, Orbit, UsersRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
+import { fetchProspects } from './api'
 import { Dashboard } from './pages/Dashboard'
 import { Discover } from './pages/Discover'
 import { NotFound, ProspectDetail, ProspectList } from './pages/Prospects'
+import type { Prospect } from './prospects'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -11,6 +14,23 @@ const navigation = [
 ]
 
 function App() {
+  const [load, setLoad] = useState<{ status: 'loading' | 'error' } | { status: 'ready'; rows: Prospect[] }>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const request = new AbortController()
+    fetchProspects({}, request.signal).then(
+      (rows) => { if (!request.signal.aborted) setLoad({ status: 'ready', rows }) },
+      () => { if (!request.signal.aborted) setLoad({ status: 'error' }) },
+    )
+    return () => request.abort()
+  }, [attempt])
+
+  function retry() {
+    setLoad({ status: 'loading' })
+    setAttempt((previous) => previous + 1)
+  }
+
   return (
     <div className="workspace">
       <aside className="sidebar">
@@ -28,14 +48,23 @@ function App() {
       <main className="main-content">
         <div className="topbar"><span className="demo-label"><span aria-hidden="true" /> Demo data</span></div>
         <div className="page-content">
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/discover" element={<Discover />} />
-            <Route path="/prospects" element={<ProspectList />} />
-            <Route path="/prospects/:prospectId" element={<ProspectDetail />} />
-            <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
-          </Routes>
+          {load.status === 'loading' && <p className="panel empty-state" role="status">Loading prospects…</p>}
+          {load.status === 'error' && (
+            <div className="panel empty-state">
+              <p role="alert">Could not reach the prospects API.</p>
+              <button className="button button-primary mt-3" type="button" onClick={retry}>Try again</button>
+            </div>
+          )}
+          {load.status === 'ready' && (
+            <Routes>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<Dashboard prospects={load.rows} />} />
+              <Route path="/discover" element={<Discover prospects={load.rows} />} />
+              <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
+              <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} />} />
+              <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
+            </Routes>
+          )}
         </div>
       </main>
     </div>
