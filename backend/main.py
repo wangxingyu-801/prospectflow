@@ -1,8 +1,10 @@
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, Query
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+
+from .activepieces import WebhookNotConfigured, WebhookUnavailable, request_discovery
 
 Market = Literal["Sweden", "Denmark", "Finland", "Norway"]
 Stage = Literal["Discovered", "Qualified", "Contacted", "Replied"]
@@ -25,6 +27,15 @@ class Prospect(BaseModel):
     def matches_keyword(self, keyword: str) -> bool:
         fields = (self.name, self.domain, self.industry, self.description)
         return any(keyword in value.casefold() for value in fields)
+
+
+class DiscoveryQuery(BaseModel):
+    market: Market | None = None
+    keyword: str = Field(default="", max_length=100)
+
+
+class DiscoveryResults(BaseModel):
+    results: list[Prospect]
 
 
 fixture_path = Path(__file__).parent / "data" / "prospects.json"
@@ -50,3 +61,14 @@ def list_prospects(
         if (market is None or prospect.market == market)
         and prospect.matches_keyword(term)
     ]
+
+
+@app.post("/api/discovery/activepieces")
+def discover_with_activepieces(query: DiscoveryQuery) -> DiscoveryResults:
+    try:
+        response = request_discovery(query.market, query.keyword.strip())
+        return DiscoveryResults.model_validate(response)
+    except WebhookNotConfigured as error:
+        raise HTTPException(503, "Activepieces webhook is not configured.") from error
+    except (WebhookUnavailable, ValidationError) as error:
+        raise HTTPException(502, "Activepieces did not return valid discovery results.") from error

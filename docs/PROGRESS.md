@@ -62,7 +62,9 @@ backend/.venv/bin/python -m pip --version
 - [x] 建立 FastAPI 健康检查 `GET /api/health` 和搜索接口 `GET /api/prospects`。演示数据集中在 `backend/data/prospects.json`，Pydantic 在加载时校验字段和评分范围。
 - [x] React 通过 Vite 的 `/api` 代理读取后端数据。Discover 把市场和关键词作为查询参数发给 FastAPI；Dashboard、列表和详情使用同一份后端数据。
 - [x] 验证直连接口、代理接口、空结果、非法参数和浏览器搜索；瑞典与 `workflow` 组合查询返回 Birchflow。
-- [ ] 接入 Activepieces 搜索工作流并验证返回结果。
+- [x] 建立 `POST /api/discovery/activepieces`，使用模拟响应验证请求格式、响应结构和超时处理。
+- [ ] 完成独立 Activepieces 测试流程的 Header Auth 配置并发布，然后验证云端测试响应。
+- [ ] 将真实搜索接到 Webhook 并验证返回结果。
 
 从项目根目录打开两个终端窗口。第一个启动后端，首次安装依赖时先执行第一行。
 
@@ -81,3 +83,12 @@ npm run preview -- --host 127.0.0.1 --port 5174
 ```
 
 FastAPI 目前筛选的是 8 条模拟记录。真实搜索接入后，需重新核对搜索结果、销售阶段和客户列表的统计，再把发布版截图放进 README。
+
+独立草稿 `Nordic Prospect AI - Webhook Test` 使用 Catch Webhook 和 Return Response，固定返回 `{"results":[]}`。本地 Webhook 设置保存在已忽略的 `backend/.env`。从项目根目录执行以下命令可在启动后端时加载测试配置。
+
+```bash
+set -a
+source backend/.env
+set +a
+backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
