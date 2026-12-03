@@ -1,28 +1,70 @@
 import { ArrowLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { ProspectTable, StageLabel } from '../ProspectTable'
-import { prospects } from '../prospects'
+import { markets, prospects, stages } from '../prospects'
 
 export function ProspectList() {
+  const [filters, setFilters] = useSearchParams()
+  const market = markets.find((value) => value === filters.get('market')) ?? ''
+  const stage = stages.find((value) => value === filters.get('stage')) ?? ''
+  const followUp = filters.get('followUp') === '1'
+  const rows = prospects.filter((company) =>
+    (!market || company.market === market) &&
+    (!stage || company.stage === stage) &&
+    (!followUp || company.followUp),
+  )
+
+  function updateFilter(key: string, value: string) {
+    const updated = new URLSearchParams(filters)
+    if (value) updated.set(key, value)
+    else updated.delete(key)
+    setFilters(updated)
+  }
+
   return (
     <>
       <header className="page-heading">
         <div><h1>Prospects</h1><p>{prospects.length} companies in your workspace</p></div>
       </header>
-      <section className="panel" aria-label="All prospects"><ProspectTable rows={prospects} /></section>
+      <section className="panel" aria-label="Prospect list">
+        <div className="list-filters" aria-label="Prospect filters" role="group">
+          <label>Market
+            <select value={market} onChange={(event) => updateFilter('market', event.target.value)}>
+              <option value="">All markets</option>
+              {markets.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Sales stage
+            <select value={stage} onChange={(event) => updateFilter('stage', event.target.value)}>
+              <option value="">All stages</option>
+              {stages.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="filter-check">
+            <input type="checkbox" checked={followUp} onChange={(event) => updateFilter('followUp', event.target.checked ? '1' : '')} />
+            Needs follow-up only
+          </label>
+          {(market || stage || followUp) && <Link className="text-link clear-filters" to="/prospects">Clear filters</Link>}
+        </div>
+        <p className="results-count" role="status">Showing {rows.length} of {prospects.length} companies</p>
+        <ProspectTable rows={rows} returnSearch={filters.toString()} />
+      </section>
     </>
   )
 }
 
 export function ProspectDetail() {
   const { prospectId } = useParams()
+  const { state } = useLocation()
   const company = prospects.find((item) => item.id === prospectId)
 
   if (!company) return <NotFound title="Prospect not found" to="/prospects" label="Back to prospects" />
 
   return (
     <>
-      <Link className="text-link back-link" to="/prospects"><ArrowLeft size={16} aria-hidden="true" /> Back to prospects</Link>
+      <Link className="text-link back-link" to={{ pathname: '/prospects', search: state?.returnSearch ?? '' }}>
+        <ArrowLeft size={16} aria-hidden="true" /> Back to prospects
+      </Link>
       <header className="page-heading">
         <div><h1>{company.name}</h1><p>{company.industry} · {company.market}</p></div>
         <StageLabel stage={company.stage} />
@@ -36,6 +78,10 @@ export function ProspectDetail() {
           <div><dt>Fit score</dt><dd>{company.score} / 100</dd></div>
           <div><dt>Follow-up</dt><dd>{company.followUp ? 'Needed' : 'None scheduled'}</dd></div>
         </dl>
+      </section>
+      <section className="panel company-detail detail-section" aria-labelledby="fit-reason-heading">
+        <h2 id="fit-reason-heading">Fit rationale</h2>
+        <p>{company.fitReason}</p>
       </section>
     </>
   )

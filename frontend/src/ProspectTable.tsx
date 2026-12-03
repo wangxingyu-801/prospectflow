@@ -6,7 +6,7 @@ export function StageLabel({ stage }: { stage: Prospect['stage'] }) {
   return <span className="stage-label" data-stage={stage}>{stage}</span>
 }
 
-export function ProspectTable({ rows }: { rows: Prospect[] }) {
+export function ProspectTable({ rows, returnSearch }: { rows: Prospect[]; returnSearch?: string }) {
   if (!rows.length) {
     return <p className="empty-state">No companies match your criteria.</p>
   }
@@ -26,7 +26,7 @@ export function ProspectTable({ rows }: { rows: Prospect[] }) {
           {rows.map((company) => (
             <tr key={company.id}>
               <th scope="row">
-                <Link className="company-link" to={`/prospects/${company.id}`}>
+                <Link className="company-link" to={`/prospects/${company.id}`} state={{ returnSearch }}>
                   <span className="company-initial" aria-hidden="true">{company.name.slice(0, 1)}</span>
                   <span>
                     <span className="company-name">{company.name} <ArrowUpRight size={13} aria-hidden="true" /></span>

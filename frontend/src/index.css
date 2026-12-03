@@ -74,6 +74,13 @@
 .search-form { display: grid; grid-template-columns: minmax(170px, 2fr) minmax(130px, 1fr) auto; align-items: end; gap: 14px; padding: 20px; margin-bottom: 17px; }
 .search-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
 .search-form :is(input, select) { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cbd6dc; border-radius: 8px; font-size: 14px; font-weight: 400; }
+.list-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 18px 20px 10px; }
+.list-filters label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+.list-filters select { min-width: 133px; min-height: 38px; padding: 0 10px; border: 1px solid #cbd6dc; border-radius: 8px; font-weight: 400; }
+.list-filters .filter-check { display: flex; align-items: center; gap: 7px; min-height: 38px; }
+.filter-check input { accent-color: var(--accent); }
+.clear-filters { min-height: 38px; }
+.results-count { padding: 0 20px 12px; font-size: 13px; color: var(--muted); }
 .empty-state { padding: 25px 20px; color: var(--muted); font-size: 14px; }
 .back-link { margin-bottom: 18px; }
 .company-detail { padding: 22px; }
@@ -81,6 +88,8 @@
 .company-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .company-detail dt { font-size: 13px; color: var(--muted); }
 .company-detail dd { margin-top: 4px; font-weight: 640; overflow-wrap: anywhere; }
+.detail-section { margin-top: 17px; }
+.detail-section > p { margin-bottom: 0; }
 
 @media (max-width: 1000px) {
   .workspace { grid-template-columns: 184px minmax(0, 1fr); }

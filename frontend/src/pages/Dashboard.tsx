@@ -58,6 +58,7 @@ export function Dashboard() {
         <section className="panel" aria-labelledby="follow-up-heading">
           <div className="panel-heading">
             <div><h2 id="follow-up-heading">Needs follow-up</h2><p>Prospects with an outstanding action</p></div>
+            <Link className="text-link" to="/prospects?followUp=1">View follow-ups <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
           <ul className="follow-up-list">
             {followUps.map((company) => (
