@@ -9,7 +9,7 @@
 - [x] 建立 `main` 本地 Git 仓库、目录结构及忽略规则。
 - [x] 对照导师反馈，确定作品集交付标准和时间预算。
 - [x] 配置并验证 Node.js 24 LTS、npm 和 Python 3.13 虚拟环境。
-- [ ] 核对 Activepieces 的触发方式、运行输出和 Google Sheets 表头。
+- [x] 核对 Activepieces 的触发方式、运行输出和 Google Sheets 表头。
 - [ ] 创建空的 GitHub 仓库并验证能推送本地 `main`。
 
 ## 作品集交付标准
@@ -25,9 +25,13 @@
 
 据已有项目记录，Activepieces 调用 Tavily 搜索北欧 SaaS 企业，提取结构化信息，查重后将新增企业及来源链接存入 Google Sheets，并生成由人工审核的邮件草稿。Scrive 是已存在企业的查重案例，Fintower 是新增案例。当前开发会话尚未重新运行这两个案例。
 
-已查看 `Weekly Nordic SaaS Prospect Research` 和 `Prospects` 工作表。发布版本每周一 09:00（Europe/Stockholm）触发，调用 `Nordic SaaS Prospecting Agent`。搜索条件写在该步骤的 `Prompt` 中，要求按标准化域名查重，有可靠来源的新企业才写入表格，邮件仅生成草稿。流程画布只有定时和代理两个节点。尚未查看历史运行中的代理输出，因此暂未确认其实际返回字段。
+已查看 `Weekly Nordic SaaS Prospect Research` 和 `Prospects` 工作表。发布版本每周一 09:00（Europe/Stockholm）触发，调用 `Nordic SaaS Prospecting Agent`。搜索条件写在该步骤的 `Prompt` 中，要求按标准化域名查重，有可靠来源的新企业才写入表格，邮件仅生成草稿。流程画布只有定时和代理两个节点。
 
 `Prospects` 的第一行有 16 个字段：`Run_Date`、`Company`、`Domain`、`Market`、`Product_or_Service`、`Customer_Type`、`Pricing_Signal`、`Buyer_Roles`、`Verified_Contact_if_Public`、`Fit_Score`、`Fit_Reason`、`Source_URLs`、`Email_Subject`、`Email_Draft`、`Confidence`、`Review_Status`。
+
+11 月 30 日那次运行的导出包含 `prompt`、`steps`、`status`。`steps` 记录工具调用和文字总结，未提供固定结构的客户对象。读表先因范围重复附带工作表名而两次报错，改用 `A1:Z100` 后成功。代理对照已有域名、查看 Sellra 官网及定价页，并将 Sellra 新增到第 4 行。该次写入回执只有 15 列（`A4:O4`）。现场核对 `I4:P4` 发现 `Fit_Score` 原拟填 `4`，实际却填入评分理由，后面的字段向左错位，`Review_Status` 为空。
+
+V1 对接时定义自己可校验的客户数据结构，按固定字段映射写入，并验证评分类型、空字段和写入回执。把 Sellra 的列错位作为验收用例。表格历史数据尚未修正。
 
 用于 Git 的资料只保留字段名和去敏示例。原始工作流导出如需存放在项目内，放入已忽略的 `docs/private/`。
 
@@ -43,6 +47,6 @@ backend/.venv/bin/python --version
 backend/.venv/bin/python -m pip --version
 ```
 
-`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。下一步查看 Activepieces 历史运行的代理输出。
+`backend/.venv` 已创建，Python 和 pip 均验证通过，Git 忽略规则已验证。Phase 1 的剩余任务是创建 GitHub 远端并验证推送。
 
 环境和原型交接验证通过、远端仓库连接完成后，再进入 Phase 2。
