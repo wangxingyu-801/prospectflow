@@ -42,6 +42,8 @@ def request_discovery(market: str | None, keyword: str) -> object:
         data=json.dumps({"market": market, "keyword": keyword}).encode(),
         headers={
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "NordicProspectAI/0.1",
             "X-Nordic-Webhook-Secret": secret,
         },
     )
