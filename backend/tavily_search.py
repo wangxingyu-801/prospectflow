@@ -1,6 +1,8 @@
 import os
+import time
 
 from pydantic import ValidationError
+from requests.exceptions import HTTPError
 from tavily import TavilyClient
 
 from .models import SearchSource
@@ -23,11 +25,20 @@ def search_companies(market: str | None, keyword: str) -> list[SearchSource]:
 
     try:
         client = TavilyClient(api_key=api_key)
-        response = client.search(
-            query=query,
-            search_depth="basic",
-            max_results=5,
-        )
+        for attempt in range(2):
+            try:
+                response = client.search(
+                    query=query,
+                    search_depth="basic",
+                    max_results=5,
+                    timeout=30,
+                )
+                break
+            except HTTPError as error:
+                status = error.response.status_code if error.response is not None else None
+                if status not in {500, 502, 503, 504} or attempt == 1:
+                    raise
+                time.sleep(1)
 
         sources = [
             SearchSource.model_validate(

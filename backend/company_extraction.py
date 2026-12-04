@@ -3,11 +3,12 @@
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from pydantic import BaseModel, Field, ValidationError
 
 from .models import SearchSource
+from .gemini_request import read_gemini_json
 
 
 class ExtractedCompany(BaseModel):
@@ -55,8 +56,7 @@ def extract_companies(sources: list[SearchSource]) -> ExtractedCompanies:
                       data=json.dumps(payload).encode(),
                       headers={"x-goog-api-key": key, "Content-Type": "application/json"}, method="POST")
     try:
-        with urlopen(request, timeout=30) as response:
-            body = json.load(response)
+        body = read_gemini_json(request)
         candidates = body.get("candidates") or []
         if not candidates or candidates[0].get("finishReason") != "STOP":
             raise ExtractionError("Gemini did not complete the extraction.")

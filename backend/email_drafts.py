@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-
+from .gemini_request import read_gemini_json
 from .database import create_database_engine
 
 router = APIRouter()
@@ -84,7 +84,7 @@ def generate_company_draft(company_id: int, request: DraftGenerationRequest):
     import json
     import os
     from urllib.error import HTTPError, URLError
-    from urllib.request import Request, urlopen
+    from urllib.request import Request
 
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
@@ -174,8 +174,7 @@ def generate_company_draft(company_id: int, request: DraftGenerationRequest):
     )
 
     try:
-        with urlopen(api_request, timeout=30) as response:
-            result = json.load(response)
+        result = read_gemini_json(api_request)
 
         candidates = result.get("candidates") or []
 
