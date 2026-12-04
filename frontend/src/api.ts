@@ -43,3 +43,42 @@ export async function fetchDiscoveryJob(id: string, signal: AbortSignal): Promis
   if (!response.ok) throw new Error('Could not read the search status. Reload the page to try again.')
   return response.json()
 }
+
+
+type DatabaseCompany = {
+  id: number
+  name: string
+  domain: string
+  market: string | null
+  industry: string | null
+  stage: string | null
+  score: number | null
+  follow_up: boolean | null
+  description: string | null
+  fit_reason: string | null
+}
+
+export async function fetchDatabaseProspects(
+  signal: AbortSignal,
+): Promise<Prospect[]> {
+  const response = await fetch('/api/companies', { signal })
+
+  if (!response.ok) {
+    throw new Error('Could not load database companies.')
+  }
+
+  const companies: DatabaseCompany[] = await response.json()
+
+  return companies.map((company) => ({
+    id: String(company.id),
+    name: company.name,
+    domain: company.domain,
+    market: company.market ?? 'Not set',
+    industry: company.industry ?? 'Not set',
+    stage: company.stage ?? 'Not set',
+    score: company.score,
+    followUp: company.follow_up,
+    description: company.description ?? 'Not set',
+    fitReason: company.fit_reason ?? 'Not set',
+  }))
+}

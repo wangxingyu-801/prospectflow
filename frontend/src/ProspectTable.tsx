@@ -6,7 +6,7 @@ export function StageLabel({ stage }: { stage: Prospect['stage'] }) {
   return <span className="stage-label" data-stage={stage}>{stage}</span>
 }
 
-export function ProspectTable({ rows, returnSearch }: { rows: Prospect[]; returnSearch?: string }) {
+export function ProspectTable({ rows, returnSearch, detailBase = '/prospects' }: { rows: Prospect[]; returnSearch?: string; detailBase?: string }) {
   if (!rows.length) {
     return <p className="empty-state">No companies match your criteria.</p>
   }
@@ -26,7 +26,7 @@ export function ProspectTable({ rows, returnSearch }: { rows: Prospect[]; return
           {rows.map((company) => (
             <tr key={company.id}>
               <th scope="row">
-                <Link className="company-link" to={`/prospects/${company.id}`} state={{ returnSearch }}>
+                <Link className="company-link" to={`${detailBase}/${company.id}`} state={{ returnSearch }}>
                   <span className="company-initial" aria-hidden="true">{company.name.slice(0, 1)}</span>
                   <span>
                     <span className="company-name">{company.name} <ArrowUpRight size={13} aria-hidden="true" /></span>
@@ -36,7 +36,9 @@ export function ProspectTable({ rows, returnSearch }: { rows: Prospect[]; return
               </th>
               <td>{company.market}</td>
               <td><StageLabel stage={company.stage} /></td>
-              <td className="score">{company.score}<span> / 100</span></td>
+              <td className="score">
+                {company.score === null ? 'Not set' : `${company.score} / 100`}
+              </td>
             </tr>
           ))}
         </tbody>

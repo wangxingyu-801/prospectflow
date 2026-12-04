@@ -8,7 +8,7 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
   const followUps = prospects.filter((company) => company.followUp)
   const metrics = [
     { label: 'Total prospects', value: prospects.length, icon: Building2 },
-    { label: 'Markets covered', value: new Set(prospects.map((company) => company.market)).size, icon: Globe2 },
+    { label: 'Markets covered', value: new Set(prospects.map((company) => company.market).filter((market) => market !== 'Not set')).size, icon: Globe2 },
     { label: 'Qualified', value: prospects.filter((company) => company.stage === 'Qualified').length, icon: Layers3 },
     { label: 'Needs follow-up', value: followUps.length, icon: Bell },
   ]
@@ -41,7 +41,7 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
             <div><h2 id="pipeline-heading">Sales stages</h2><p>Companies by current stage</p></div>
           </div>
           <ul className="stage-chart">
-            {stages.map((stage) => {
+            {[...stages, ...Array.from(new Set(prospects.map((company) => company.stage))).filter((stage) => !stages.some((known) => known === stage))].map((stage) => {
               const count = prospects.filter((company) => company.stage === stage).length
               return (
                 <li key={stage}>

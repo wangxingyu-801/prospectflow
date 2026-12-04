@@ -5,11 +5,11 @@ export interface Prospect {
   id: string
   name: string
   domain: string
-  market: (typeof markets)[number]
+  market: string
   industry: string
-  stage: (typeof stages)[number]
-  score: number
-  followUp: boolean
+  stage: string
+  score: number | null
+  followUp: boolean | null
   description: string
   fitReason: string
 }

@@ -54,17 +54,17 @@ export function ProspectList({ prospects }: { prospects: Prospect[] }) {
   )
 }
 
-export function ProspectDetail({ prospects }: { prospects: Prospect[] }) {
+export function ProspectDetail({ prospects, backTo = '/prospects' }: { prospects: Prospect[]; backTo?: string }) {
   const { prospectId } = useParams()
   const { state } = useLocation()
   const company = prospects.find((item) => item.id === prospectId)
 
-  if (!company) return <NotFound title="Prospect not found" to="/prospects" label="Back to prospects" />
+  if (!company) return <NotFound title="Prospect not found" to={backTo} label="Go back" />
 
   return (
     <>
-      <Link className="text-link back-link" to={{ pathname: '/prospects', search: state?.returnSearch ?? '' }}>
-        <ArrowLeft size={16} aria-hidden="true" /> Back to prospects
+      <Link className="text-link back-link" to={{ pathname: backTo, search: state?.returnSearch ?? '' }}>
+        <ArrowLeft size={16} aria-hidden="true" /> {backTo === '/discover' ? 'Back to discover' : 'Back to prospects'}
       </Link>
       <header className="page-heading">
         <div><h1>{company.name}</h1><p>{company.industry} · {company.market}</p></div>
@@ -74,10 +74,19 @@ export function ProspectDetail({ prospects }: { prospects: Prospect[] }) {
         <h2>Company profile</h2>
         <p>{company.description}</p>
         <dl>
-          <div><dt>Domain</dt><dd>{company.domain}</dd></div>
-          <div><dt>Market</dt><dd>{company.market}</dd></div>
-          <div><dt>Fit score</dt><dd>{company.score} / 100</dd></div>
-          <div><dt>Follow-up</dt><dd>{company.followUp ? 'Needed' : 'None scheduled'}</dd></div>
+        <div><dt>Domain</dt><dd>{company.domain}</dd></div>
+        <div><dt>Market</dt><dd>{company.market}</dd></div>
+                <div><dt>Fit score</dt><dd>{company.score === null ? 'Not set' : `${company.score} / 100`}</dd></div>
+       <div>
+         <dt>Follow-up</dt>
+         <dd>
+           {company.followUp === null
+             ? 'Not set'
+             : company.followUp
+               ? 'Needed'
+               : 'None scheduled'}
+         </dd>
+       </div>
         </dl>
       </section>
       <section className="panel company-detail detail-section" aria-labelledby="fit-reason-heading">

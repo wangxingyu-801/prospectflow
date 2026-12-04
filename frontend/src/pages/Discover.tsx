@@ -122,7 +122,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
         </div>
         {pending && <p className="empty-state" role="status">{waitingLabel}</p>}
         {error && <p className="empty-state" role="alert">{error}</p>}
-        {rows && <ProspectTable rows={rows} />}
+        {rows && <ProspectTable rows={rows} detailBase="/demo-prospects" />}
         {sources?.length === 0 && <p className="empty-state">No web sources found.</p>}
         {!!sources?.length && (
           <ul className="divide-y divide-slate-200 px-5">

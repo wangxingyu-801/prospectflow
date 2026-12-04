@@ -138,9 +138,9 @@ backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 800
 - 已将搜索任务状态和结果接入 PostgreSQL。
 - 已测试演示搜索结果在后端重启后仍可查询。
 - 已增加搜索历史列表接口。
-- 待测试真实搜索来源的保存与恢复。
+- 已测试真实搜索来源的保存与重启后恢复，测试返回 5 条来源。
 - 待处理后端运行途中退出时遗留的任务状态。
-- 待将搜索历史和企业数据接入前端页面。
+- 搜索历史列表尚未接入前端页面。
 
 
 ## 数据库页面进度
@@ -148,5 +148,7 @@ backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 800
 - 已测试真实搜索来源保存到数据库，并在后端重启后取回。
 - 已增加 Database Companies 页面，从 PostgreSQL 读取企业。
 - 已验证三条测试企业显示在页面上，缺失字段显示为 Not set。
-- Dashboard 和 Prospects 仍使用演示数据，待连接数据库并核对统计。
+- Dashboard 和 Prospects 已连接数据库。浏览器中核对企业总数为 3，阶段为 Contacted 1、Not set 2，详情页空字段显示 Not set。
+- Discover 保留演示搜索数据和真实网页搜索，演示企业详情使用独立路由。
+- 前端构建和代码检查通过，用户确认页面和跳转正常。
 - 后端异常退出时的任务恢复仍待完善。
