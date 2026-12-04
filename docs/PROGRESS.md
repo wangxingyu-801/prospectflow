@@ -96,3 +96,11 @@ source backend/.env
 set +a
 backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
+## Phase 3 真实搜索验证
+
+- 网站通过 FastAPI 向 Activepieces 提交后台搜索任务。
+- Activepieces 调用 Tavily 搜索，并按任务 ID 保存和返回网页来源。
+- 使用 Sweden 和 workflow automation 测试，页面成功展示搜索来源。
+- 已验证来源链接可以打开，刷新页面后结果仍然显示。
+- 当前任务状态保存在后端内存中，重启后端会清除任务。
+- Dashboard 和客户列表仍使用模拟数据。企业信息提取、数据库保存和评分将在后续阶段继续开发。
