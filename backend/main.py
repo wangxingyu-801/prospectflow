@@ -82,7 +82,7 @@ def submit_discovery_job(
     query: DiscoveryJobRequest, tasks: BackgroundTasks, response: Response
 ) -> DiscoveryJob:
     try:
-        job = job_store.create()
+        job = job_store.create(query)
     except TooManyJobs as error:
         raise HTTPException(503, "Discovery is busy. Please try again shortly.") from error
     response.headers["Location"] = f"/api/discovery/jobs/{job.id}"
@@ -346,6 +346,46 @@ def delete_company(company_id: int):
         raise HTTPException(
             status_code=503,
             detail="Could not delete the company.",
+        ) from error
+    finally:
+        engine.dispose()
+
+    
+
+@app.get("/api/search-history")
+def list_search_history():
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from .database import create_database_engine
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection is not configured.",
+        ) from error
+
+    try:
+        with engine.connect() as connection:
+            rows = connection.execute(
+                text(
+                    """
+                    SELECT id, keyword, market, source, status,
+                           created_at, completed_at
+                    FROM search_history
+                    ORDER BY created_at DESC
+                    LIMIT 100
+                    """
+                )
+            ).mappings().all()
+
+            return [dict(row) for row in rows]
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not read search history.",
         ) from error
     finally:
         engine.dispose()

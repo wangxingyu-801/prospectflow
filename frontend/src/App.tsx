@@ -1,19 +1,22 @@
 import { Compass, LayoutDashboard, Orbit, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
 import { fetchProspects } from './api'
 import { Dashboard } from './pages/Dashboard'
 import { Discover } from './pages/Discover'
 import { NotFound, ProspectDetail, ProspectList } from './pages/Prospects'
 import type { Prospect } from './prospects'
+import { DatabaseCompanies } from './pages/DatabaseCompanies'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/prospects', label: 'Prospects', icon: UsersRound },
+  { to: '/database-companies', label: 'Database Companies', icon: UsersRound },
 ]
 
 function App() {
+  const location = useLocation()
   const [load, setLoad] = useState<{ status: 'loading' | 'error' } | { status: 'ready'; rows: Prospect[] }>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -46,7 +49,12 @@ function App() {
       </aside>
 
       <main className="main-content">
-        <div className="topbar"><span className="demo-label"><span aria-hidden="true" /> Demo data</span></div>
+        <div className="topbar">
+          <span className="demo-label">
+            <span aria-hidden="true" />
+            {location.pathname === '/database-companies' ? 'Database data' : 'Demo data'}
+          </span>
+        </div>
         <div className="page-content">
           {load.status === 'loading' && <p className="panel empty-state" role="status">Loading prospects…</p>}
           {load.status === 'error' && (
@@ -61,6 +69,7 @@ function App() {
               <Route path="/dashboard" element={<Dashboard prospects={load.rows} />} />
               <Route path="/discover" element={<Discover prospects={load.rows} />} />
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
+              <Route path="/database-companies" element={<DatabaseCompanies />} />
               <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} />} />
               <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
             </Routes>

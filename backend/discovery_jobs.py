@@ -1,7 +1,10 @@
-from threading import Lock
+import json
 from uuid import UUID, uuid4
 
-from .models import DiscoveryJob
+from sqlalchemy import text
+
+from .database import create_database_engine
+from .models import DiscoveryJob, DiscoveryJobRequest
 
 
 class TooManyJobs(Exception):
@@ -9,34 +12,157 @@ class TooManyJobs(Exception):
 
 
 class DiscoveryJobStore:
-    """Bounded, process-local storage for development and API testing."""
+    """Store discovery jobs and their results in PostgreSQL."""
 
-    def __init__(self) -> None:
-        self._jobs: dict[UUID, DiscoveryJob] = {}
-        self._lock = Lock()
+    def create(self, query: DiscoveryJobRequest) -> DiscoveryJob:
+        job_id = uuid4()
+        engine = create_database_engine()
 
-    def create(self) -> DiscoveryJob:
-        with self._lock:
-            active = sum(job.status in ("queued", "running") for job in self._jobs.values())
-            if active >= 4:
-                raise TooManyJobs
-
-            if len(self._jobs) >= 128:
-                oldest_done = next(
-                    job_id
-                    for job_id, job in self._jobs.items()
-                    if job.status in ("succeeded", "failed")
+        try:
+            with engine.begin() as connection:
+                # The transaction lock prevents concurrent submissions from
+                # exceeding the active-job limit.
+                connection.execute(
+                    text("SELECT pg_advisory_xact_lock(734921)")
                 )
-                del self._jobs[oldest_done]
 
-            job = DiscoveryJob(id=uuid4(), status="queued")
-            self._jobs[job.id] = job
-            return job
+                active_count = connection.execute(
+                    text(
+                        """
+                        SELECT COUNT(*)
+                        FROM search_history
+                        WHERE status IN ('queued', 'running')
+                        """
+                    )
+                ).scalar_one()
+
+                if active_count >= 4:
+                    raise TooManyJobs
+
+                connection.execute(
+                    text(
+                        """
+                        INSERT INTO search_history
+                            (id, keyword, market, source, status)
+                        VALUES
+                            (:id, :keyword, :market, :source, 'queued')
+                        """
+                    ),
+                    {
+                        "id": job_id,
+                        "keyword": query.keyword.strip(),
+                        "market": query.market,
+                        "source": query.source,
+                    },
+                )
+
+            return DiscoveryJob(id=job_id, status="queued")
+        finally:
+            engine.dispose()
 
     def get(self, job_id: UUID) -> DiscoveryJob | None:
-        with self._lock:
-            return self._jobs.get(job_id)
+        engine = create_database_engine()
+
+        try:
+            with engine.connect() as connection:
+                row = connection.execute(
+                    text(
+                        """
+                        SELECT id, status, source, results_json, error_message
+                        FROM search_history
+                        WHERE id = :id
+                        """
+                    ),
+                    {"id": job_id},
+                ).mappings().one_or_none()
+
+                if row is None:
+                    return None
+
+                sources = None
+                if row["source"] == "live" and row["status"] == "succeeded":
+                    sources = [
+                        dict(source)
+                        for source in connection.execute(
+                            text(
+                                """
+                                SELECT title, url, content
+                                FROM search_sources
+                                WHERE search_id = :id
+                                ORDER BY id
+                                """
+                            ),
+                            {"id": job_id},
+                        ).mappings()
+                    ]
+
+                return DiscoveryJob(
+                    id=row["id"],
+                    status=row["status"],
+                    results=row["results_json"],
+                    sources=sources,
+                    error=row["error_message"],
+                )
+        finally:
+            engine.dispose()
 
     def update(self, job_id: UUID, **changes) -> None:
-        with self._lock:
-            self._jobs[job_id] = self._jobs[job_id].model_copy(update=changes)
+        status = changes["status"]
+        results = changes.get("results")
+        sources = changes.get("sources")
+        error = changes.get("error")
+
+        serialized_results = None
+        if results is not None:
+            serialized_results = json.dumps(
+                [item.model_dump(mode="json", by_alias=True) for item in results]
+            )
+
+        engine = create_database_engine()
+
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        """
+                        UPDATE search_history
+                        SET status = :status,
+                            results_json = CAST(:results AS jsonb),
+                            error_message = :error,
+                            completed_at = CASE
+                                WHEN :status IN ('succeeded', 'failed')
+                                THEN CURRENT_TIMESTAMP
+                                ELSE NULL
+                            END
+                        WHERE id = :id
+                        """
+                    ),
+                    {
+                        "id": job_id,
+                        "status": status,
+                        "results": serialized_results,
+                        "error": error,
+                    },
+                )
+
+                if sources is not None:
+                    for source in sources:
+                        connection.execute(
+                            text(
+                                """
+                                INSERT INTO search_sources
+                                    (search_id, title, url, content)
+                                VALUES
+                                    (:search_id, :title, :url, :content)
+                                ON CONFLICT (search_id, url) DO NOTHING
+                                """
+                            ),
+                            {
+                                "search_id": job_id,
+                                "title": source.title,
+                                "url": str(source.url),
+                                "content": source.content,
+                            },
+                        )
+        finally:
+            engine.dispose()
