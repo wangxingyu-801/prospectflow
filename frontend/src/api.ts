@@ -1,10 +1,12 @@
 import type { Prospect } from './prospects'
 
 export type DiscoveryFilters = { market?: string; keyword?: string }
+export type SearchSource = { title: string; url: string; content: string }
 export type DiscoveryJob = {
   id: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   results: Prospect[] | null
+  sources: SearchSource[] | null
   error: string | null
 }
 
@@ -21,7 +23,10 @@ export async function fetchProspects(
   return response.json()
 }
 
-export async function submitDiscoveryJob(filters: DiscoveryFilters, signal: AbortSignal): Promise<DiscoveryJob> {
+export async function submitDiscoveryJob(
+  filters: DiscoveryFilters & { source: 'demo' | 'live' },
+  signal: AbortSignal,
+): Promise<DiscoveryJob> {
   const response = await fetch('/api/discovery/jobs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

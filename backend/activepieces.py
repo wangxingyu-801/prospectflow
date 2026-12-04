@@ -1,8 +1,14 @@
 import json
 import os
+from time import monotonic, sleep
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import UUID, uuid4
+
+from pydantic import ValidationError
+
+from .models import LiveSearchResults, SearchSource
 
 
 class WebhookNotConfigured(Exception):
@@ -21,7 +27,7 @@ class RejectRedirects(HTTPRedirectHandler):
 webhook_client = build_opener(RejectRedirects())
 
 
-def request_discovery(market: str | None, keyword: str) -> object:
+def call_webhook(payload: dict, *, synchronous: bool = True) -> object:
     url = os.getenv("ACTIVEPIECES_WEBHOOK_URL", "")
     secret = os.getenv("ACTIVEPIECES_WEBHOOK_SECRET", "")
     address = urlsplit(url)
@@ -37,9 +43,9 @@ def request_discovery(market: str | None, keyword: str) -> object:
         raise WebhookNotConfigured
 
     request = Request(
-        url,
+        url if synchronous else url.removesuffix("/sync"),
         method="POST",
-        data=json.dumps({"market": market, "keyword": keyword}).encode(),
+        data=json.dumps(payload).encode(),
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
@@ -49,6 +55,60 @@ def request_discovery(market: str | None, keyword: str) -> object:
     )
     try:
         with webhook_client.open(request, timeout=25) as response:
-            return json.load(response)
+            if not synchronous:
+                return None
+            data = response.read(1_000_001)
+            if len(data) > 1_000_000:
+                raise WebhookUnavailable
+            return json.loads(data)
     except (TimeoutError, URLError, ValueError) as error:
         raise WebhookUnavailable from error
+
+
+def request_discovery(market: str | None, keyword: str) -> object:
+    reply = decode_webhook_response(call_webhook({
+        "action": "status",
+        "jobId": str(uuid4()),
+        "market": market,
+        "keyword": keyword,
+    }))
+    return {"results": []} if reply == {"status": "pending"} else reply
+
+
+def decode_webhook_response(reply: object) -> object:
+    try:
+        return json.loads(reply) if isinstance(reply, str) else reply
+    except ValueError as error:
+        raise WebhookUnavailable from error
+
+
+def search_live(job_id: UUID, market: str | None, keyword: str) -> list[SearchSource]:
+    region = market or "the Nordic countries"
+    query = f"B2B SaaS companies based in {region}"
+    if keyword:
+        query += f" offering {keyword}"
+    key = str(job_id)
+    call_webhook({"action": "start", "jobId": key, "query": query}, synchronous=False)
+
+    deadline = monotonic() + 420
+    delay = 2
+    consecutive_errors = 0
+    while monotonic() < deadline:
+        try:
+            reply = decode_webhook_response(call_webhook({"action": "status", "jobId": key}))
+            consecutive_errors = 0
+        except WebhookUnavailable:
+            consecutive_errors += 1
+            if consecutive_errors >= 3:
+                raise
+            reply = None
+        if reply is None or reply == {"status": "pending"}:
+            sleep(min(delay, max(0, deadline - monotonic())))
+            delay = min(delay + 2, 15)
+            continue
+        try:
+            rows = LiveSearchResults.model_validate(reply).results
+        except ValidationError as error:
+            raise WebhookUnavailable from error
+        return list({str(row.url): row for row in rows}.values())
+    raise WebhookUnavailable

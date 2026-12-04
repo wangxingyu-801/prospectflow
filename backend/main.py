@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Response
 from pydantic import TypeAdapter, ValidationError
 
-from .activepieces import WebhookNotConfigured, WebhookUnavailable, request_discovery
+from .activepieces import WebhookNotConfigured, WebhookUnavailable, request_discovery, search_live
 from .discovery_jobs import DiscoveryJobStore, TooManyJobs
 from .models import (
     DiscoveryJob,
@@ -57,6 +57,10 @@ def discover_with_activepieces(query: DiscoveryQuery) -> DiscoveryResults:
 def process_discovery_job(job_id: UUID, query: DiscoveryJobRequest) -> None:
     job_store.update(job_id, status="running")
     try:
+        if query.source == "live":
+            sources = search_live(job_id, query.market, query.keyword.strip())
+            job_store.update(job_id, status="succeeded", sources=sources)
+            return
         if query.source == "webhook_test":
             results = discover_with_activepieces(query).results
         else:
@@ -64,6 +68,10 @@ def process_discovery_job(job_id: UUID, query: DiscoveryJobRequest) -> None:
         job_store.update(job_id, status="succeeded", results=results)
     except HTTPException as error:
         job_store.update(job_id, status="failed", error=str(error.detail))
+    except WebhookNotConfigured:
+        job_store.update(job_id, status="failed", error="Live search has not been configured.")
+    except WebhookUnavailable:
+        job_store.update(job_id, status="failed", error="Activepieces could not return the live search results.")
     except Exception:
         job_store.update(job_id, status="failed", error="Discovery failed unexpectedly.")
         raise

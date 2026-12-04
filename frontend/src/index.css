@@ -72,6 +72,7 @@
 .stage-label[data-stage="Contacted"] { background: #f2eaf5; color: #6b4680; }
 .stage-label[data-stage="Replied"] { background: #faefe4; color: #7d4a20; }
 .search-form { display: grid; grid-template-columns: minmax(170px, 2fr) minmax(130px, 1fr) auto; align-items: end; gap: 14px; padding: 20px; margin-bottom: 17px; }
+.search-form:has(select[name="source"]) { grid-template-columns: minmax(150px, 2fr) repeat(2, minmax(110px, 1fr)) auto; }
 .search-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
 .search-form :is(input, select) { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #cbd6dc; border-radius: 8px; font-size: 14px; font-weight: 400; }
 .list-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 18px 20px 10px; }
@@ -105,6 +106,6 @@
   .page-content { padding: 22px 16px 30px; }
   .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .search-form { grid-template-columns: minmax(0, 1fr); }
+  .search-form, .search-form:has(select[name="source"]) { grid-template-columns: minmax(0, 1fr); }
   .search-form .button { justify-self: start; }
 }

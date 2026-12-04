@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 Market = Literal["Sweden", "Denmark", "Finland", "Norway"]
 Stage = Literal["Discovered", "Qualified", "Contacted", "Replied"]
@@ -37,11 +37,22 @@ class DiscoveryResults(BaseModel):
 
 
 class DiscoveryJobRequest(DiscoveryQuery):
-    source: Literal["demo", "webhook_test"] = "demo"
+    source: Literal["demo", "webhook_test", "live"] = "demo"
+
+
+class SearchSource(BaseModel):
+    title: str
+    url: HttpUrl
+    content: str
+
+
+class LiveSearchResults(BaseModel):
+    results: list[SearchSource]
 
 
 class DiscoveryJob(BaseModel):
     id: UUID
     status: Literal["queued", "running", "succeeded", "failed"]
     results: list[Prospect] | None = None
+    sources: list[SearchSource] | None = None
     error: str | None = None
