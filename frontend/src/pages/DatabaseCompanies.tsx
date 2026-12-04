@@ -9,6 +9,7 @@ type Company = {
   stage: string | null
   score: number | null
   follow_up: boolean | null
+  source_url: string | null
 }
 
 type LoadState =
@@ -79,6 +80,7 @@ export function DatabaseCompanies() {
                     <th scope="col">Stage</th>
                     <th scope="col">Score</th>
                     <th scope="col">Follow-up</th>
+                    <th scope="col">Source</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -99,6 +101,7 @@ export function DatabaseCompanies() {
                             ? 'Needed'
                             : 'Not needed'}
                       </td>
+                      <td>{company.source_url ? <a className="text-link" href={company.source_url} target="_blank" rel="noreferrer">View source</a> : 'Not set'}</td>
                     </tr>
                   ))}
                 </tbody>

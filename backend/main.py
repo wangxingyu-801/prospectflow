@@ -155,6 +155,7 @@ def list_companies():
                     "follow_up": company.follow_up,
                     "description": company.description,
                     "fit_reason": company.fit_reason,
+                    "source_url": company.source_url,
                     "created_at": company.created_at,
                 }
                 for company in companies
@@ -184,6 +185,24 @@ class CompanyCreate(BaseModel):
     follow_up: bool | None = None
     description: str | None = None
     fit_reason: str | None = None
+    source_url: str | None = Field(default=None, max_length=2048)
+
+    @field_validator("source_url")
+    @classmethod
+    def validate_source_url(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        value = value.strip()
+        try:
+            parsed = urlsplit(value)
+            if (parsed.scheme.lower() not in ("http", "https") or not parsed.hostname
+                    or parsed.username is not None or parsed.password is not None
+                    or any(char.isspace() for char in value)):
+                raise ValueError("Source must be a valid HTTP or HTTPS URL.")
+            parsed.port
+        except ValueError as error:
+            raise ValueError("Source must be a valid HTTP or HTTPS URL.") from error
+        return value
 
     @field_validator("domain")
     @classmethod
@@ -255,6 +274,7 @@ def create_company(company: CompanyCreate):
                 follow_up=company.follow_up,
                 description=company.description,
                 fit_reason=company.fit_reason,
+                source_url=company.source_url,
             )
             session.add(new_company)
             session.commit()
@@ -313,6 +333,8 @@ def update_company(company_id: int, company: CompanyCreate):
             existing.follow_up = company.follow_up
             existing.description = company.description
             existing.fit_reason = company.fit_reason
+            if "source_url" in company.model_fields_set:
+                existing.source_url = company.source_url
             session.commit()
             session.refresh(existing)
 

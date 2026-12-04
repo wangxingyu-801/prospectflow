@@ -56,7 +56,7 @@ function CandidateForm({ candidate, market }: { candidate: Candidate; market: st
     try {
       const response = await fetch('/api/companies', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), domain: domain.trim(), market: companyMarket.trim() || null, description: candidate.description }),
+        body: JSON.stringify({ name: name.trim(), domain: domain.trim(), market: companyMarket.trim() || null, description: candidate.description, source_url: candidate.source_url }),
       })
       if (response.status === 409) throw new Error('A company with this domain already exists.')
       if (response.status === 422) throw new Error('Please check the company name and website domain.')
