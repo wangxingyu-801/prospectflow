@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Response
 from pydantic import TypeAdapter, ValidationError
 from .tavily_search import TavilySearchError, search_companies
+from .company_extraction import ExtractedCompanies, ExtractionError, extract_companies
 from .activepieces import WebhookNotConfigured, WebhookUnavailable, request_discovery, search_live
 from .discovery_jobs import DiscoveryJobStore, TooManyJobs
 from .models import (
@@ -103,6 +104,19 @@ def get_discovery_job(job_id: UUID, response: Response) -> DiscoveryJob:
         raise HTTPException(404, "Discovery job not found.")
     response.headers["Cache-Control"] = "no-store"
     return job
+
+
+@app.post("/api/discovery/jobs/{job_id}/extract", response_model=ExtractedCompanies)
+def extract_job_companies(job_id: UUID) -> ExtractedCompanies:
+    job = job_store.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Search job not found.")
+    if job.status != "succeeded" or job.sources is None:
+        raise HTTPException(400, "A completed web search with sources is required.")
+    try:
+        return extract_companies(job.sources)
+    except ExtractionError as error:
+        raise HTTPException(502, str(error)) from error
 
 
 
