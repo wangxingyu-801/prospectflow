@@ -144,12 +144,54 @@ def list_companies():
 
 
 from pydantic import BaseModel, Field
+from pydantic import field_validator
+from urllib.parse import urlsplit
 
 
 class CompanyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     domain: str = Field(min_length=1, max_length=255)
     market: str | None = Field(default=None, max_length=100)
+
+    @field_validator("domain")
+    @classmethod
+    def normalize_domain(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Domain cannot be empty.")
+
+        url = value if "://" in value else f"https://{value}"
+
+        try:
+            parsed = urlsplit(url)
+            hostname = parsed.hostname
+            port = parsed.port
+        except ValueError as error:
+            raise ValueError("Invalid domain.") from error
+
+        if (
+            parsed.scheme.lower() not in ("http", "https")
+            or not hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or port is not None
+            or any(character.isspace() for character in hostname)
+        ):
+            raise ValueError("Invalid domain.")
+
+        hostname = hostname.lower().rstrip(".")
+        if hostname.startswith("www."):
+            hostname = hostname[4:]
+
+        try:
+            hostname = hostname.encode("idna").decode("ascii")
+        except UnicodeError as error:
+            raise ValueError("Invalid domain.") from error
+
+        if not hostname or "." not in hostname or len(hostname) > 255:
+            raise ValueError("Invalid domain.")
+
+        return hostname
 
 
 @app.post("/api/companies", status_code=201)
