@@ -7,12 +7,14 @@ import { Discover } from './pages/Discover'
 import { NotFound, ProspectDetail, ProspectList } from './pages/Prospects'
 import type { Prospect } from './prospects'
 import { DatabaseCompanies } from './pages/DatabaseCompanies'
+import { SearchHistory } from './pages/SearchHistory'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/prospects', label: 'Prospects', icon: UsersRound },
   { to: '/database-companies', label: 'Database Companies', icon: UsersRound },
+  { to: '/search-history', label: 'Search History', icon: Compass },
 ]
 
 function App() {
@@ -82,6 +84,7 @@ function App() {
               <Route path="/discover" element={<Discover prospects={load.demoRows} />} />
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
               <Route path="/database-companies" element={<DatabaseCompanies />} />
+              <Route path="/search-history" element={<SearchHistory />} />
               <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} />} />
               <Route path="/demo-prospects/:prospectId" element={<ProspectDetail prospects={load.demoRows} backTo="/discover" />} />
               <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
