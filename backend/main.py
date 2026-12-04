@@ -224,7 +224,7 @@ def create_company(company: CompanyCreate):
 
     try:
         with Session(engine) as session:
-            
+
             new_company = Company(
                 name=company.name,
                 domain=company.domain,
