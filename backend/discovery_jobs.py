@@ -14,6 +14,20 @@ class TooManyJobs(Exception):
 class DiscoveryJobStore:
     """Store discovery jobs and their results in PostgreSQL."""
 
+    def _expire_stale(self, connection) -> None:
+        connection.execute(
+            text(
+                """
+                UPDATE search_history
+                SET status = 'failed',
+                    error_message = 'Search timed out or the backend stopped.',
+                    completed_at = CURRENT_TIMESTAMP
+                WHERE status IN ('queued', 'running')
+                  AND created_at < CURRENT_TIMESTAMP - INTERVAL '30 minutes'
+                """
+            )
+        )
+
     def create(self, query: DiscoveryJobRequest) -> DiscoveryJob:
         job_id = uuid4()
         engine = create_database_engine()
@@ -25,6 +39,7 @@ class DiscoveryJobStore:
                 connection.execute(
                     text("SELECT pg_advisory_xact_lock(734921)")
                 )
+                self._expire_stale(connection)
 
                 active_count = connection.execute(
                     text(
@@ -64,7 +79,8 @@ class DiscoveryJobStore:
         engine = create_database_engine()
 
         try:
-            with engine.connect() as connection:
+            with engine.begin() as connection:
+                self._expire_stale(connection)
                 row = connection.execute(
                     text(
                         """
@@ -122,7 +138,7 @@ class DiscoveryJobStore:
 
         try:
             with engine.begin() as connection:
-                connection.execute(
+                result = connection.execute(
                     text(
                         """
                         UPDATE search_history
@@ -135,6 +151,7 @@ class DiscoveryJobStore:
                                 ELSE NULL
                             END
                         WHERE id = :id
+                          AND status IN ('queued', 'running')
                         """
                     ),
                     {
@@ -144,6 +161,9 @@ class DiscoveryJobStore:
                         "error": error,
                     },
                 )
+
+                if result.rowcount == 0:
+                    return
 
                 if sources is not None:
                     for source in sources:
