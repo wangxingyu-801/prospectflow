@@ -7,6 +7,7 @@ import type { DiscoveryJob } from '../api'
 import { ProspectTable } from '../ProspectTable'
 import { markets } from '../prospects'
 import type { Prospect } from '../prospects'
+import { ExtractedCompanies } from './ExtractedCompanies'
 
 export function Discover({ prospects }: { prospects: Prospect[] }) {
   const [params, setParams] = useSearchParams()
@@ -145,6 +146,9 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
           </ul>
         )}
       </section>
+      {jobId && currentJob?.status === 'succeeded' && !!sources?.length && (
+        <ExtractedCompanies key={jobId} jobId={jobId} market={params.get('market') ?? ''} />
+      )}
     </>
   )
 }
