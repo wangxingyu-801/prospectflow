@@ -6,6 +6,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Response
 from pydantic import TypeAdapter, ValidationError
 from .tavily_search import TavilySearchError, search_companies
 from .company_extraction import ExtractedCompanies, ExtractionError, extract_companies
+from .company_scoring import score_company
 from .activepieces import WebhookNotConfigured, WebhookUnavailable, request_discovery, search_live
 from .discovery_jobs import DiscoveryJobStore, TooManyJobs
 from .models import (
@@ -22,6 +23,12 @@ fixture_path = Path(__file__).parent / "data" / "prospects.json"
 demo_prospects = TypeAdapter(list[Prospect]).validate_json(fixture_path.read_bytes())
 
 app = FastAPI(title="Nordic Prospect AI")
+from .email_drafts import router as email_drafts_router
+
+app.include_router(email_drafts_router)
+from .sales_pipeline import router as sales_pipeline_router
+
+app.include_router(sales_pipeline_router)
 job_store = DiscoveryJobStore()
 
 
@@ -359,6 +366,32 @@ def update_company(company_id: int, company: CompanyCreate):
         engine.dispose()
 
 
+@app.post("/api/companies/{company_id}/score")
+def score_saved_company(company_id: int):
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    from .database import create_database_engine
+    from .db_models import Company
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(503, "Database connection is not configured.") from error
+    try:
+        with Session(engine) as session:
+            company = session.get(Company, company_id)
+            if company is None:
+                raise HTTPException(404, "Company not found.")
+            company.score, company.fit_reason = score_company(company)
+            session.commit()
+            return {"id": company.id, "score": company.score, "fit_reason": company.fit_reason}
+    except SQLAlchemyError as error:
+        raise HTTPException(503, "Could not save the company score.") from error
+    finally:
+        engine.dispose()
+
+
 @app.delete("/api/companies/{company_id}", status_code=204)
 def delete_company(company_id: int):
     from sqlalchemy.exc import SQLAlchemyError
@@ -428,6 +461,52 @@ def list_search_history():
         raise HTTPException(
             status_code=503,
             detail="Could not read search history.",
+        ) from error
+    finally:
+        engine.dispose()
+class FollowUpUpdate(BaseModel):
+    follow_up: bool
+
+
+@app.put("/api/companies/{company_id}/follow-up")
+def update_company_follow_up(company_id: int, update: FollowUpUpdate):
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from .database import create_database_engine
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(
+            503, "Database connection is not configured."
+        ) from error
+
+    try:
+        with engine.begin() as connection:
+            result = connection.execute(
+                text("""
+                    UPDATE companies
+                    SET follow_up = :follow_up
+                    WHERE id = :company_id
+                """),
+                {
+                    "company_id": company_id,
+                    "follow_up": update.follow_up,
+                },
+            )
+
+            if result.rowcount == 0:
+                raise HTTPException(404, "Company not found.")
+
+            return {
+                "company_id": company_id,
+                "follow_up": update.follow_up,
+            }
+
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            503, "Could not update follow-up status."
         ) from error
     finally:
         engine.dispose()

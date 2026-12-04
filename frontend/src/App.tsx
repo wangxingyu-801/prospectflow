@@ -85,7 +85,7 @@ function App() {
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
               <Route path="/database-companies" element={<DatabaseCompanies />} />
               <Route path="/search-history" element={<SearchHistory />} />
-              <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} />} />
+              <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} onUpdated={retry} />} />
               <Route path="/demo-prospects/:prospectId" element={<ProspectDetail prospects={load.demoRows} backTo="/discover" />} />
               <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
             </Routes>
