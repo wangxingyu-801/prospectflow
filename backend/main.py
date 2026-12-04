@@ -129,6 +129,12 @@ def list_companies():
                     "name": company.name,
                     "domain": company.domain,
                     "market": company.market,
+                    "industry": company.industry,
+                    "stage": company.stage,
+                    "score": company.score,
+                    "follow_up": company.follow_up,
+                    "description": company.description,
+                    "fit_reason": company.fit_reason,
                     "created_at": company.created_at,
                 }
                 for company in companies
@@ -152,6 +158,12 @@ class CompanyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     domain: str = Field(min_length=1, max_length=255)
     market: str | None = Field(default=None, max_length=100)
+    industry: str | None = None
+    stage: str | None = None
+    score: int | None = Field(default=None, ge=0, le=100)
+    follow_up: bool | None = None
+    description: str | None = None
+    fit_reason: str | None = None
 
     @field_validator("domain")
     @classmethod
@@ -212,10 +224,17 @@ def create_company(company: CompanyCreate):
 
     try:
         with Session(engine) as session:
+            
             new_company = Company(
                 name=company.name,
                 domain=company.domain,
                 market=company.market,
+                industry=company.industry,
+                stage=company.stage,
+                score=company.score,
+                follow_up=company.follow_up,
+                description=company.description,
+                fit_reason=company.fit_reason,
             )
             session.add(new_company)
             session.commit()
@@ -268,6 +287,12 @@ def update_company(company_id: int, company: CompanyCreate):
             existing.name = company.name
             existing.domain = company.domain
             existing.market = company.market
+            existing.industry = company.industry
+            existing.stage = company.stage
+            existing.score = company.score
+            existing.follow_up = company.follow_up
+            existing.description = company.description
+            existing.fit_reason = company.fit_reason
             session.commit()
             session.refresh(existing)
 
