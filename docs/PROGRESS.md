@@ -181,3 +181,10 @@ backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 800
 - 已核对 Dashboard 与 Prospects 的企业数量一致。
 - 待后续完善用户认证与数据隔离、邮件草稿和销售进度功能。
 - 待检查已有企业域名的历史数据，完善任务中断处理。
+
+## Phase 5 直接搜索进度
+
+- 已安装 Tavily Python SDK，项目依赖记录为 tavily-python 0.8.5。
+- 已通过 Python 直接调用 Tavily，网站 Direct Tavily 搜索任务返回 5 条网页来源。
+- 搜索结果已持久化，可通过任务接口查询；直接搜索结果的后端重启恢复尚待验证。
+- 企业信息提取、匹配评分和邮件草稿生成仍待开发。

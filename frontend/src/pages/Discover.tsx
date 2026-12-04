@@ -56,7 +56,13 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
     const values = new FormData(event.currentTarget)
     const keyword = String(values.get('keyword') ?? '').trim()
     const market = String(values.get('market') ?? '')
-    const source = liveSearchEnabled && values.get('source') === 'live' ? 'live' : 'demo'
+    const selectedSource = values.get('source')
+    const source =
+      liveSearchEnabled && selectedSource === 'direct'
+        ? 'direct'
+        : liveSearchEnabled && selectedSource === 'live'
+          ? 'live'
+          : 'demo'
     const request = new AbortController()
     submission.current = request
     setSubmitting(true)
@@ -103,6 +109,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
           <label>Source
             <select key={jobId} name="source" defaultValue={params.get('source') ?? 'live'}>
               <option value="live">Web search</option>
+              <option value="direct">Direct Tavily</option>
               <option value="demo">Demo companies</option>
             </select>
           </label>

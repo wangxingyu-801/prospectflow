@@ -96,7 +96,7 @@ class DiscoveryJobStore:
                     return None
 
                 sources = None
-                if row["source"] == "live" and row["status"] == "succeeded":
+                if row["source"] in ("live", "direct") and row["status"] == "succeeded":
                     sources = [
                         dict(source)
                         for source in connection.execute(

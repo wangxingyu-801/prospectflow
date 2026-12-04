@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Response
 from pydantic import TypeAdapter, ValidationError
-
+from .tavily_search import TavilySearchError, search_companies
 from .activepieces import WebhookNotConfigured, WebhookUnavailable, request_discovery, search_live
 from .discovery_jobs import DiscoveryJobStore, TooManyJobs
 from .models import (
@@ -57,6 +57,10 @@ def discover_with_activepieces(query: DiscoveryQuery) -> DiscoveryResults:
 def process_discovery_job(job_id: UUID, query: DiscoveryJobRequest) -> None:
     job_store.update(job_id, status="running")
     try:
+        if query.source == "direct":
+            sources = search_companies(query.market, query.keyword.strip())
+            job_store.update(job_id, status="succeeded", sources=sources)
+            return
         if query.source == "live":
             sources = search_live(job_id, query.market, query.keyword.strip())
             job_store.update(job_id, status="succeeded", sources=sources)
@@ -70,6 +74,8 @@ def process_discovery_job(job_id: UUID, query: DiscoveryJobRequest) -> None:
         job_store.update(job_id, status="failed", error=str(error.detail))
     except WebhookNotConfigured:
         job_store.update(job_id, status="failed", error="Live search has not been configured.")
+    except TavilySearchError as error:
+        job_store.update(job_id, status="failed", error=str(error))
     except WebhookUnavailable:
         job_store.update(job_id, status="failed", error="Activepieces could not return the live search results.")
     except Exception:
@@ -350,7 +356,7 @@ def delete_company(company_id: int):
     finally:
         engine.dispose()
 
-    
+
 
 @app.get("/api/search-history")
 def list_search_history():

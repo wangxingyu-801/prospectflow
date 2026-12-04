@@ -37,7 +37,7 @@ class DiscoveryResults(BaseModel):
 
 
 class DiscoveryJobRequest(DiscoveryQuery):
-    source: Literal["demo", "webhook_test", "live"] = "demo"
+    source: Literal["demo", "webhook_test", "live", "direct"] = "demo"
 
 
 class SearchSource(BaseModel):

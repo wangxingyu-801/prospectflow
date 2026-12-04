@@ -24,7 +24,7 @@ export async function fetchProspects(
 }
 
 export async function submitDiscoveryJob(
-  filters: DiscoveryFilters & { source: 'demo' | 'live' },
+  filters: DiscoveryFilters & { source: 'demo' | 'live' | 'direct' },
   signal: AbortSignal,
 ): Promise<DiscoveryJob> {
   const response = await fetch('/api/discovery/jobs', {

@@ -4,3 +4,4 @@ uvicorn==0.55.0
 
 sqlalchemy==2.1.9
 psycopg[binary]==3.3.9
+tavily-python==0.8.5
