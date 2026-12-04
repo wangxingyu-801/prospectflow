@@ -97,3 +97,188 @@ def get_discovery_job(job_id: UUID, response: Response) -> DiscoveryJob:
         raise HTTPException(404, "Discovery job not found.")
     response.headers["Cache-Control"] = "no-store"
     return job
+
+
+
+@app.get("/api/companies")
+def list_companies():
+    from sqlalchemy import select
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    from .database import create_database_engine
+    from .db_models import Company
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection is not configured.",
+        ) from error
+
+    try:
+        with Session(engine) as session:
+            companies = session.scalars(
+                select(Company).order_by(Company.id)
+            ).all()
+
+            return [
+                {
+                    "id": company.id,
+                    "name": company.name,
+                    "domain": company.domain,
+                    "market": company.market,
+                    "created_at": company.created_at,
+                }
+                for company in companies
+            ]
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not read companies from the database.",
+        ) from error
+    finally:
+        engine.dispose()
+
+
+
+from pydantic import BaseModel, Field
+
+
+class CompanyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    domain: str = Field(min_length=1, max_length=255)
+    market: str | None = Field(default=None, max_length=100)
+
+
+@app.post("/api/companies", status_code=201)
+def create_company(company: CompanyCreate):
+    from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    from .database import create_database_engine
+    from .db_models import Company
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection is not configured.",
+        ) from error
+
+    try:
+        with Session(engine) as session:
+            new_company = Company(
+                name=company.name,
+                domain=company.domain,
+                market=company.market,
+            )
+            session.add(new_company)
+            session.commit()
+            session.refresh(new_company)
+
+            return {
+                "id": new_company.id,
+                "name": new_company.name,
+                "domain": new_company.domain,
+                "market": new_company.market,
+                "created_at": new_company.created_at,
+            }
+    except IntegrityError as error:
+        raise HTTPException(
+            status_code=409,
+            detail="A company with this domain already exists.",
+        ) from error
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save the company.",
+        ) from error
+    finally:
+        engine.dispose()
+
+
+
+@app.put("/api/companies/{company_id}")
+def update_company(company_id: int, company: CompanyCreate):
+    from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    from .database import create_database_engine
+    from .db_models import Company
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection is not configured.",
+        ) from error
+
+    try:
+        with Session(engine) as session:
+            existing = session.get(Company, company_id)
+            if existing is None:
+                raise HTTPException(status_code=404, detail="Company not found.")
+
+            existing.name = company.name
+            existing.domain = company.domain
+            existing.market = company.market
+            session.commit()
+            session.refresh(existing)
+
+            return {
+                "id": existing.id,
+                "name": existing.name,
+                "domain": existing.domain,
+                "market": existing.market,
+                "created_at": existing.created_at,
+            }
+    except IntegrityError as error:
+        raise HTTPException(
+            status_code=409,
+            detail="A company with this domain already exists.",
+        ) from error
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not update the company.",
+        ) from error
+    finally:
+        engine.dispose()
+
+
+@app.delete("/api/companies/{company_id}", status_code=204)
+def delete_company(company_id: int):
+    from sqlalchemy.exc import SQLAlchemyError
+    from sqlalchemy.orm import Session
+
+    from .database import create_database_engine
+    from .db_models import Company
+
+    try:
+        engine = create_database_engine()
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection is not configured.",
+        ) from error
+
+    try:
+        with Session(engine) as session:
+            existing = session.get(Company, company_id)
+            if existing is None:
+                raise HTTPException(status_code=404, detail="Company not found.")
+
+            session.delete(existing)
+            session.commit()
+            return Response(status_code=204)
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not delete the company.",
+        ) from error
+    finally:
+        engine.dispose()

@@ -104,3 +104,13 @@ backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 800
 - 已验证来源链接可以打开，刷新页面后结果仍然显示。
 - 当前任务状态保存在后端内存中，重启后端会清除任务。
 - Dashboard 和客户列表仍使用模拟数据。企业信息提取、数据库保存和评分将在后续阶段继续开发。
+
+
+## Phase 4 数据库开发进度
+
+- 已创建独立的本地 PostgreSQL 实例和 nordic_prospect 数据库。
+- 已创建 companies 基础表，建表语句保存在 backend/schema.sql。
+- 已通过 SQLAlchemy 和 psycopg 连接数据库。
+- 已测试企业新增、查询、修改、删除接口。
+- 已测试完全相同域名的重复添加，接口返回 409。
+- 待完成域名标准化、其他数据表设计及网站与数据库的连接。
