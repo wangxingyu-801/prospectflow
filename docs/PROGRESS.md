@@ -169,3 +169,15 @@ backend/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 800
 - 已测试旧测试任务被标记为 failed。
 - 已测试正常演示搜索仍能返回结果。
 - 当前超时处理不会自动重新运行搜索。
+
+
+## Phase 4 阶段记录
+
+- 已创建 PostgreSQL 数据库、企业表、搜索历史表、来源表、用户表、邮件草稿表和销售进度记录表。
+- 已使用 SQLAlchemy 和 psycopg 连接 FastAPI 与数据库。
+- 已测试企业基础增删改查、相同域名查重和部分域名标准化。
+- 已测试搜索任务与来源保存，并在后端重启后取回。
+- Dashboard、Prospects 和 Search History 已读取数据库数据。
+- 已核对 Dashboard 与 Prospects 的企业数量一致。
+- 待后续完善用户认证与数据隔离、邮件草稿和销售进度功能。
+- 待检查已有企业域名的历史数据，完善任务中断处理。
