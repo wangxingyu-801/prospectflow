@@ -1,0 +1,137 @@
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  // 所有接口返回模拟数据，不访问真实后端。
+  await page.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url())
+    const method = route.request().method()
+
+    if (url.pathname === '/api/companies' && method === 'GET') {
+      await route.fulfill({
+        json: [
+          {
+            id: 1,
+            name: 'Test Nordic Company',
+            domain: 'test-company.example',
+            market: 'Sweden',
+            industry: 'Software',
+            stage: 'Qualified',
+            score: 75,
+            follow_up: false,
+            description: 'A test company.',
+            fit_reason: 'A test rationale.',
+          },
+        ],
+      })
+      return
+    }
+
+    if (url.pathname === '/api/prospects' && method === 'GET') {
+      await route.fulfill({ json: [] })
+      return
+    }
+
+    if (url.pathname === '/api/auth/me' && method === 'GET') {
+      await route.fulfill({
+        status: 401,
+        json: { detail: 'Not logged in.' },
+      })
+      return
+    }
+
+    if (url.pathname === '/api/auth/login' && method === 'POST') {
+      await route.fulfill({
+        json: {
+          id: 1,
+          email: 'test@example.com',
+        },
+      })
+      return
+    }
+
+    if (
+      url.pathname === '/api/discovery/jobs' &&
+      method === 'POST'
+    ) {
+      await route.fulfill({
+        status: 202,
+        json: {
+          id: '11111111-1111-4111-8111-111111111111',
+          status: 'queued',
+        },
+      })
+      return
+    }
+
+    if (
+      url.pathname.endsWith('/drafts') ||
+      url.pathname.endsWith('/pipeline')
+    ) {
+      await route.fulfill({ json: [] })
+      return
+    }
+
+    await route.fulfill({
+      status: 500,
+      json: { detail: 'Unexpected test request.' },
+    })
+  })
+})
+
+
+test('account page can show a successful login', async ({ page }) => {
+  await page.goto('/account')
+
+  await page.getByLabel('Email').fill('test@example.com')
+  await page
+    .getByLabel('Password — at least 10 characters')
+    .fill('test-password-123')
+
+  await page.getByRole('button', { name: 'Log in' }).click()
+
+  await expect(
+    page.getByRole('heading', { name: 'Signed in' }),
+  ).toBeVisible()
+
+  await expect(page.getByText('test@example.com')).toBeVisible()
+})
+
+
+test('prospect list opens a company detail page', async ({ page }) => {
+  await page.goto('/prospects')
+
+  await page
+    .getByRole('link', { name: /Test Nordic Company/ })
+    .click()
+
+  await expect(
+    page.getByRole('heading', { name: 'Test Nordic Company' }),
+  ).toBeVisible()
+
+  await expect(
+    page.getByRole('heading', { name: 'Email drafts' }),
+  ).toBeVisible()
+
+  await expect(
+    page.getByRole('heading', { name: 'Sales progress' }),
+  ).toBeVisible()
+})
+
+
+test('batch search submits a demo keyword', async ({ page }) => {
+  await page.goto('/batch-search')
+
+  await page
+    .getByLabel('Keywords — one per line, up to 5')
+    .fill('workflow')
+
+  await page.getByRole('button', { name: 'Submit batch' }).click()
+
+  await expect(
+    page.getByText('1 search task(s) submitted.', { exact: false }),
+  ).toBeVisible()
+
+  await expect(
+    page.getByRole('link', { name: 'Open Search History' }),
+  ).toBeVisible()
+})
