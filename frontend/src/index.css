@@ -31,6 +31,14 @@
 .button-primary { color: #fff; background: var(--accent); }
 .button-primary:hover { background: #10584f; }
 .panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 1px 2px #17263508; }
+.pipeline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: start; }
+.pipeline-column { padding: 16px; }
+.pipeline-column h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+.pipeline-column h2 span, .pipeline-empty { color: var(--muted); font-weight: 400; }
+.pipeline-column ul { display: grid; gap: 10px; }
+.pipeline-card { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.pipeline-card:hover { border-color: var(--accent); }
+.pipeline-card span, .pipeline-empty { color: var(--muted); font-size: 13px; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 17px; }
 .metric { display: grid; align-content: start; padding: 17px 19px; gap: 8px; }
 .metric-icon { display: grid; place-items: center; width: 33px; height: 33px; background: #e5f3f0; border-radius: 8px; color: var(--accent); }
