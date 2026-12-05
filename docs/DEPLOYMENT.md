@@ -5,6 +5,7 @@ The application currently runs locally with Docker Compose.
 ## Backend environment variables
 
 - `APP_ENV`: Set to `production` only in the HTTPS deployment environment.
+- `PUBLIC_ORIGIN`: Exact HTTPS origin of the deployed frontend, without a trailing slash.
 - `DATABASE_HOST`: PostgreSQL hostname.
 - `DATABASE_PORT`: PostgreSQL port.
 - `DATABASE_NAME`: PostgreSQL database name.
@@ -25,3 +26,13 @@ provide a safe way to provision an account before registration is disabled.
 Before public deployment, finish the security review, database setup and backup
 plan, login protection, and deployment-platform configuration. Secure cookies
 alone do not provide CSRF protection or limit login attempts.
+
+## Request origin protection
+
+In production, state-changing requests must include an Origin header that
+exactly matches `PUBLIC_ORIGIN`. Requests with a missing or different Origin
+are rejected. This deployment configuration assumes the frontend and API
+share one HTTPS origin.
+
+Non-browser clients and external webhooks need a separately designed
+authentication and CSRF policy before they can submit requests.

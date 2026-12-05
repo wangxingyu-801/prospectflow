@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import TypeAdapter, ValidationError
 from .tavily_search import TavilySearchError, search_companies
 from .company_extraction import ExtractedCompanies, ExtractionError, extract_companies
@@ -23,6 +26,37 @@ fixture_path = Path(__file__).parent / "data" / "prospects.json"
 demo_prospects = TypeAdapter(list[Prospect]).validate_json(fixture_path.read_bytes())
 
 app = FastAPI(title="Nordic Prospect AI")
+
+
+@app.middleware("http")
+async def check_production_origin(request: Request, call_next):
+    environment = os.environ.get("APP_ENV", "development").strip().lower()
+    if environment != "production" or request.method in {"GET", "HEAD", "OPTIONS"}:
+        return await call_next(request)
+
+    configured_origin = os.environ.get("PUBLIC_ORIGIN", "").strip()
+    try:
+        parsed = urlsplit(configured_origin)
+        valid_origin = (
+            parsed.scheme == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and parsed.path == ""
+            and parsed.query == ""
+            and parsed.fragment == ""
+        )
+        parsed.port
+    except ValueError:
+        valid_origin = False
+
+    if not valid_origin:
+        return JSONResponse(status_code=503, content={"detail": "Production origin is not configured."})
+    if request.headers.get("origin") != configured_origin:
+        return JSONResponse(status_code=403, content={"detail": "Request origin is not allowed."})
+    return await call_next(request)
+
+
 from .auth import router as auth_router
 from .auth import current_user
 
