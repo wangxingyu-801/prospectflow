@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from typing import Literal
 
 from .database import create_database_engine
+from .auth import current_user
 
 router = APIRouter()
 
@@ -14,7 +15,7 @@ class StageUpdate(BaseModel):
 
 
 @router.get("/api/companies/{company_id}/pipeline")
-def list_pipeline_events(company_id: int):
+def list_pipeline_events(company_id: int, user: dict = Depends(current_user)):
     try:
         engine = create_database_engine()
     except RuntimeError as error:
@@ -24,6 +25,12 @@ def list_pipeline_events(company_id: int):
 
     try:
         with engine.connect() as connection:
+            company = connection.execute(
+                text("SELECT id FROM companies WHERE id = :company_id AND user_id = :user_id"),
+                {"company_id": company_id, "user_id": user["id"]},
+            ).first()
+            if not company:
+                raise HTTPException(404, "Company not found.")
             rows = connection.execute(
                 text("""
                     SELECT id, stage, notes, created_at
@@ -44,7 +51,7 @@ def list_pipeline_events(company_id: int):
 
 
 @router.post("/api/companies/{company_id}/pipeline")
-def update_company_stage(company_id: int, update: StageUpdate):
+def update_company_stage(company_id: int, update: StageUpdate, user: dict = Depends(current_user)):
     try:
         engine = create_database_engine()
     except RuntimeError as error:
@@ -58,10 +65,10 @@ def update_company_stage(company_id: int, update: StageUpdate):
                 text("""
                     SELECT id, stage
                     FROM companies
-                    WHERE id = :company_id
+                    WHERE id = :company_id AND user_id = :user_id
                     FOR UPDATE
                 """),
-                {"company_id": company_id},
+                {"company_id": company_id, "user_id": user["id"]},
             ).mappings().first()
 
             if not company:
@@ -72,10 +79,11 @@ def update_company_stage(company_id: int, update: StageUpdate):
                     text("""
                         UPDATE companies
                         SET stage = :stage
-                        WHERE id = :company_id
+                        WHERE id = :company_id AND user_id = :user_id
                     """),
                     {
                         "company_id": company_id,
+                        "user_id": user["id"],
                         "stage": update.stage,
                     },
                 )
@@ -83,12 +91,13 @@ def update_company_stage(company_id: int, update: StageUpdate):
                 connection.execute(
                     text("""
                         INSERT INTO sales_pipeline_events
-                            (company_id, stage, notes)
+                            (company_id, user_id, stage, notes)
                         VALUES
-                            (:company_id, :stage, :notes)
+                            (:company_id, :user_id, :stage, :notes)
                     """),
                     {
                         "company_id": company_id,
+                        "user_id": user["id"],
                         "stage": update.stage,
                         "notes": "Stage updated from company profile.",
                     },

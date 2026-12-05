@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from .gemini_request import read_gemini_json
 from .database import create_database_engine
+from .auth import current_user
 
 router = APIRouter()
 
@@ -14,7 +15,7 @@ class DraftCreate(BaseModel):
 
 
 @router.get("/api/companies/{company_id}/drafts")
-def list_company_drafts(company_id: int):
+def list_company_drafts(company_id: int, user: dict = Depends(current_user)):
     try:
         engine = create_database_engine()
     except RuntimeError as error:
@@ -22,6 +23,12 @@ def list_company_drafts(company_id: int):
 
     try:
         with engine.connect() as connection:
+            company = connection.execute(
+                text("SELECT id FROM companies WHERE id = :company_id AND user_id = :user_id"),
+                {"company_id": company_id, "user_id": user["id"]},
+            ).first()
+            if not company:
+                raise HTTPException(404, "Company not found.")
             rows = connection.execute(
                 text("""
                     SELECT id, subject, body, created_at
@@ -40,7 +47,7 @@ def list_company_drafts(company_id: int):
 
 
 @router.post("/api/companies/{company_id}/drafts", status_code=201)
-def create_company_draft(company_id: int, draft: DraftCreate):
+def create_company_draft(company_id: int, draft: DraftCreate, user: dict = Depends(current_user)):
     try:
         engine = create_database_engine()
     except RuntimeError as error:
@@ -49,8 +56,8 @@ def create_company_draft(company_id: int, draft: DraftCreate):
     try:
         with engine.begin() as connection:
             company_exists = connection.execute(
-                text("SELECT id FROM companies WHERE id = :company_id"),
-                {"company_id": company_id},
+                text("SELECT id FROM companies WHERE id = :company_id AND user_id = :user_id"),
+                {"company_id": company_id, "user_id": user["id"]},
             ).first()
 
             if not company_exists:
@@ -58,12 +65,13 @@ def create_company_draft(company_id: int, draft: DraftCreate):
 
             row = connection.execute(
                 text("""
-                    INSERT INTO email_drafts (company_id, subject, body)
-                    VALUES (:company_id, :subject, :body)
+                    INSERT INTO email_drafts (company_id, user_id, subject, body)
+                    VALUES (:company_id, :user_id, :subject, :body)
                     RETURNING id, subject, body, created_at
                 """),
                 {
                     "company_id": company_id,
+                    "user_id": user["id"],
                     "subject": draft.subject,
                     "body": draft.body,
                 },
@@ -80,7 +88,7 @@ class DraftGenerationRequest(BaseModel):
 
 
 @router.post("/api/companies/{company_id}/drafts/generate")
-def generate_company_draft(company_id: int, request: DraftGenerationRequest):
+def generate_company_draft(company_id: int, request: DraftGenerationRequest, user: dict = Depends(current_user)):
     import json
     import os
     from urllib.error import HTTPError, URLError
@@ -104,9 +112,9 @@ def generate_company_draft(company_id: int, request: DraftGenerationRequest):
                     SELECT name, domain, market, industry,
                            description, fit_reason, source_url
                     FROM companies
-                    WHERE id = :company_id
+                    WHERE id = :company_id AND user_id = :user_id
                 """),
-                {"company_id": company_id},
+                {"company_id": company_id, "user_id": user["id"]},
             ).mappings().first()
 
             if not company:
