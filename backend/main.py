@@ -89,7 +89,7 @@ def list_prospects(
     ]
 
 
-@app.post("/api/discovery/activepieces")
+@app.post("/api/discovery/activepieces", dependencies=[Depends(current_user)])
 def discover_with_activepieces(query: DiscoveryQuery) -> DiscoveryResults:
     try:
         response = request_discovery(query.market, query.keyword.strip())
