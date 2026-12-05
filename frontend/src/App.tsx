@@ -32,6 +32,7 @@ function App() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    setLoad({ status: 'loading' })
     const request = new AbortController()
     Promise.all([
       fetchDatabaseProspects(request.signal),
@@ -47,7 +48,7 @@ function App() {
       },
     )
     return () => request.abort()
-  }, [attempt])
+  }, [attempt, location.pathname])
 
   function retry() {
     setLoad({ status: 'loading' })
@@ -76,6 +77,8 @@ function App() {
           </span>
         </div>
         <div className="page-content">
+                    {location.pathname === '/account' ? <Account /> : (
+            <>
           {load.status === 'loading' && <p className="panel empty-state" role="status">Loading prospects…</p>}
           {load.status === 'error' && (
             <div className="panel empty-state">
@@ -91,7 +94,6 @@ function App() {
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
               <Route path="/pipeline" element={<PipelineBoard prospects={load.rows} />} />
               <Route path="/batch-search" element={<BatchSearch />} />
-              <Route path="/account" element={<Account />} />
               <Route path="/database-companies" element={<DatabaseCompanies />} />
               <Route path="/search-history" element={<SearchHistory />} />
               <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} onUpdated={retry} />} />
@@ -99,6 +101,8 @@ function App() {
               <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
             </Routes>
           )}
+                      </>
+          )}  
         </div>
       </main>
     </div>

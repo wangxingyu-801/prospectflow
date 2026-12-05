@@ -147,7 +147,7 @@ def extract_job_companies(
 
 
 @app.get("/api/companies")
-def list_companies():
+def list_companies(user: dict = Depends(current_user)):
     from sqlalchemy import select
     from sqlalchemy.exc import SQLAlchemyError
     from sqlalchemy.orm import Session
@@ -166,7 +166,7 @@ def list_companies():
     try:
         with Session(engine) as session:
             companies = session.scalars(
-                select(Company).order_by(Company.id)
+                select(Company).where(Company.user_id == user["id"]).order_by(Company.id)
             ).all()
 
             return [
@@ -330,7 +330,7 @@ def create_company(company: CompanyCreate, user: dict = Depends(current_user)):
 
 
 @app.put("/api/companies/{company_id}")
-def update_company(company_id: int, company: CompanyCreate):
+def update_company(company_id: int, company: CompanyCreate, user: dict = Depends(current_user)):
     from sqlalchemy.exc import IntegrityError, SQLAlchemyError
     from sqlalchemy.orm import Session
 
@@ -348,7 +348,7 @@ def update_company(company_id: int, company: CompanyCreate):
     try:
         with Session(engine) as session:
             existing = session.get(Company, company_id)
-            if existing is None:
+            if existing is None or existing.user_id != user["id"]:
                 raise HTTPException(status_code=404, detail="Company not found.")
 
             existing.name = company.name
@@ -387,7 +387,7 @@ def update_company(company_id: int, company: CompanyCreate):
 
 
 @app.post("/api/companies/{company_id}/score")
-def score_saved_company(company_id: int):
+def score_saved_company(company_id: int, user: dict = Depends(current_user)):
     from sqlalchemy.exc import SQLAlchemyError
     from sqlalchemy.orm import Session
 
@@ -401,7 +401,7 @@ def score_saved_company(company_id: int):
     try:
         with Session(engine) as session:
             company = session.get(Company, company_id)
-            if company is None:
+            if company is None or company.user_id != user["id"]:
                 raise HTTPException(404, "Company not found.")
             company.score, company.fit_reason = score_company(company)
             session.commit()
@@ -413,7 +413,7 @@ def score_saved_company(company_id: int):
 
 
 @app.delete("/api/companies/{company_id}", status_code=204)
-def delete_company(company_id: int):
+def delete_company(company_id: int, user: dict = Depends(current_user)):
     from sqlalchemy.exc import SQLAlchemyError
     from sqlalchemy.orm import Session
 
@@ -431,7 +431,7 @@ def delete_company(company_id: int):
     try:
         with Session(engine) as session:
             existing = session.get(Company, company_id)
-            if existing is None:
+            if existing is None or existing.user_id != user["id"]:
                 raise HTTPException(status_code=404, detail="Company not found.")
 
             session.delete(existing)
@@ -491,7 +491,11 @@ class FollowUpUpdate(BaseModel):
 
 
 @app.put("/api/companies/{company_id}/follow-up")
-def update_company_follow_up(company_id: int, update: FollowUpUpdate):
+def update_company_follow_up(
+    company_id: int,
+    update: FollowUpUpdate,
+    user: dict = Depends(current_user),
+):
     from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError
 
@@ -510,11 +514,12 @@ def update_company_follow_up(company_id: int, update: FollowUpUpdate):
                 text("""
                     UPDATE companies
                     SET follow_up = :follow_up
-                    WHERE id = :company_id
+                    WHERE id = :company_id AND user_id = :user_id
                 """),
                 {
                     "company_id": company_id,
                     "follow_up": update.follow_up,
+                    "user_id": user["id"],
                 },
             )
 
