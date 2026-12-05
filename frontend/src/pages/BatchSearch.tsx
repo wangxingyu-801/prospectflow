@@ -7,6 +7,7 @@ type SubmittedJob = { id: string; keyword: string }
 export function BatchSearch() {
   const [keywords, setKeywords] = useState('')
   const [market, setMarket] = useState('Sweden')
+  const [source, setSource] = useState<'demo' | 'direct'>('demo')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState<SubmittedJob[]>([])
   const [message, setMessage] = useState('')
@@ -32,7 +33,7 @@ export function BatchSearch() {
           const response = await fetch('/api/discovery/jobs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ keyword, market, source: 'demo' }),
+            body: JSON.stringify({ keyword, market, source }),
           })
           if (!response.ok) throw new Error('Submission failed')
           const job: { id: string } = await response.json()
@@ -53,7 +54,7 @@ export function BatchSearch() {
   return (
     <>
       <header className="page-heading">
-        <div><h1>Batch Search</h1><p>Submit several demo searches at once.</p></div>
+        <div><h1>Batch Search</h1><p>Submit up to five searches at once.</p></div>
       </header>
       <section className="panel company-detail batch-search-form">
         <label htmlFor="batch-market">Market</label>
@@ -62,7 +63,23 @@ export function BatchSearch() {
         </select>
         <label htmlFor="batch-keywords">Keywords — one per line, up to 5</label>
         <textarea id="batch-keywords" rows={6} value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder={'workflow\nfintech\nsales'} disabled={submitting} />
-        <p>Source: Demo companies</p>
+        <label htmlFor="batch-source">Source</label>
+
+<select
+  id="batch-source"
+  value={source}
+  onChange={(event) => setSource(event.target.value as 'demo' | 'direct')}
+  disabled={submitting}
+>
+  <option value="demo">Demo companies</option>
+  <option value="direct">Direct Tavily</option>
+</select>
+
+<p>
+  {source === 'direct'
+    ? 'Each keyword creates a Tavily search and uses your Tavily quota.'
+    : 'Demo searches do not use Tavily or Gemini.'}
+</p>
         <button className="button button-primary" type="button" disabled={submitting} onClick={() => void submitBatch()}>
           {submitting ? 'Submitting…' : 'Submit batch'}
         </button>
