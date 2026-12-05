@@ -19,6 +19,10 @@ SESSION_SECONDS = 7 * 24 * 60 * 60
 PASSWORD_ITERATIONS = 600_000
 
 
+def is_production() -> bool:
+    return os.environ.get("APP_ENV", "development").strip().lower() == "production"
+
+
 class Credentials(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=10, max_length=128)
@@ -94,6 +98,9 @@ def hash_token(token: str) -> str:
 
 @router.post("/register", status_code=201)
 def register(credentials: Credentials):
+    if is_production():
+        raise HTTPException(status_code=403, detail="Public registration is disabled.")
+
     email = normalize_email(credentials.email)
     password_hash = hash_password(credentials.password)
     engine = get_engine()
@@ -178,7 +185,7 @@ def login(credentials: Credentials, response: Response):
                 max_age=SESSION_SECONDS,
                 httponly=True,
                 samesite="lax",
-                secure=False,
+                secure=is_production(),
                 path="/",
             )
 

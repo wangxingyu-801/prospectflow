@@ -1,0 +1,27 @@
+# Deployment preparation
+
+The application currently runs locally with Docker Compose.
+
+## Backend environment variables
+
+- `APP_ENV`: Set to `production` only in the HTTPS deployment environment.
+- `DATABASE_HOST`: PostgreSQL hostname.
+- `DATABASE_PORT`: PostgreSQL port.
+- `DATABASE_NAME`: PostgreSQL database name.
+- `DATABASE_USER`: PostgreSQL username.
+- `DATABASE_PASSWORD`: PostgreSQL password.
+- `TAVILY_API_KEY`: Optional key for direct web search.
+- `GEMINI_API_KEY`: Optional key for AI extraction and email drafts.
+
+Configure real passwords and API keys using the deployment platform's secret
+settings; do not commit them to this repository.
+
+## Production behavior
+
+When `APP_ENV=production`, public account registration is disabled and the
+login cookie has the Secure attribute and requires HTTPS. The deployment must
+provide a safe way to provision an account before registration is disabled.
+
+Before public deployment, finish the security review, database setup and backup
+plan, login protection, and deployment-platform configuration. Secure cookies
+alone do not provide CSRF protection or limit login attempts.
