@@ -87,10 +87,10 @@ class DiscoveryJobStore:
                         """
                         SELECT id, status, source, results_json, error_message
                         FROM search_history
-                        WHERE id = :id
+                        WHERE id = :id AND user_id = :user_id
                         """
                     ),
-                    {"id": job_id},
+                    {"id": job_id, "user_id": user_id},
                 ).mappings().one_or_none()
 
                 if row is None:
@@ -109,7 +109,7 @@ class DiscoveryJobStore:
                                 ORDER BY id
                                 """
                             ),
-                            {"id": job_id, "user_id": user_id},
+                            {"id": job_id},
                         ).mappings()
                     ]
 
@@ -151,7 +151,7 @@ class DiscoveryJobStore:
                                 THEN CURRENT_TIMESTAMP
                                 ELSE NULL
                             END
-                        WHERE id = :id AND user_id = :user_id
+                        WHERE id = :id
                           AND status IN ('queued', 'running')
                         """
                     ),
