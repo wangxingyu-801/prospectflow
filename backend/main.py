@@ -23,6 +23,9 @@ fixture_path = Path(__file__).parent / "data" / "prospects.json"
 demo_prospects = TypeAdapter(list[Prospect]).validate_json(fixture_path.read_bytes())
 
 app = FastAPI(title="Nordic Prospect AI")
+from .auth import router as auth_router
+
+app.include_router(auth_router)
 from .email_drafts import router as email_drafts_router
 
 app.include_router(email_drafts_router)
