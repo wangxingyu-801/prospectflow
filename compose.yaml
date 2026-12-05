@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: nordic_admin
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD first}
+      POSTGRES_DB: nordic_prospect
+    volumes:
+      - nordic_db_data:/var/lib/postgresql/data
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/01_companies.sql:ro
+      - ./backend/create_search_history.sql:/docker-entrypoint-initdb.d/02_search_history.sql:ro
+      - ./backend/create_crm_tables.sql:/docker-entrypoint-initdb.d/03_crm.sql:ro
+      - ./backend/add_company_fields.sql:/docker-entrypoint-initdb.d/04_company_fields.sql:ro
+      - ./backend/add_company_source_url.sql:/docker-entrypoint-initdb.d/05_company_source.sql:ro
+      - ./backend/add_search_results.sql:/docker-entrypoint-initdb.d/06_search_results.sql:ro
+      - ./backend/add_user_ownership.sql:/docker-entrypoint-initdb.d/07_user_ownership.sql:ro
+      - ./backend/company_domain_per_user.sql:/docker-entrypoint-initdb.d/08_company_domain.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nordic_admin -d nordic_prospect"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_USER: nordic_admin
+      DATABASE_PASSWORD: ${DOCKER_DB_PASSWORD:?Set DOCKER_DB_PASSWORD first}
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: nordic_prospect
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:5180:80"
+    depends_on:
+      - backend
+
+volumes:
+  nordic_db_data:
