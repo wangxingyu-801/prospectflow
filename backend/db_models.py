@@ -14,6 +14,7 @@ class Company(Base):
     id: Mapped[int] = mapped_column(
         BigInteger, Identity(always=True), primary_key=True
     )
+    user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     domain: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     market: Mapped[str | None] = mapped_column(Text, nullable=True)

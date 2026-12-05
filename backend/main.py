@@ -272,7 +272,7 @@ class CompanyCreate(BaseModel):
 
 
 @app.post("/api/companies", status_code=201)
-def create_company(company: CompanyCreate):
+def create_company(company: CompanyCreate, user: dict = Depends(current_user)):
     from sqlalchemy.exc import IntegrityError, SQLAlchemyError
     from sqlalchemy.orm import Session
 
@@ -291,6 +291,7 @@ def create_company(company: CompanyCreate):
         with Session(engine) as session:
 
             new_company = Company(
+                user_id=user["id"],
                 name=company.name,
                 domain=company.domain,
                 market=company.market,
