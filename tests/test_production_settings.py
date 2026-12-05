@@ -10,9 +10,11 @@ from backend.main import app
 
 def test_registration_is_disabled_in_production(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PUBLIC_ORIGIN", "https://example.com")
     with TestClient(app) as client:
         response = client.post(
             "/api/auth/register",
+            headers={"Origin": "https://example.com"},
             json={"email": "test@example.com", "password": "test-password-123"},
         )
     assert response.status_code == 403
