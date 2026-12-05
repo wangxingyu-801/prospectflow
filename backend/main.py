@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
 from pydantic import TypeAdapter, ValidationError
 from .tavily_search import TavilySearchError, search_companies
 from .company_extraction import ExtractedCompanies, ExtractionError, extract_companies
@@ -24,6 +24,7 @@ demo_prospects = TypeAdapter(list[Prospect]).validate_json(fixture_path.read_byt
 
 app = FastAPI(title="Nordic Prospect AI")
 from .auth import router as auth_router
+from .auth import current_user
 
 app.include_router(auth_router)
 from .email_drafts import router as email_drafts_router
@@ -96,20 +97,32 @@ def process_discovery_job(job_id: UUID, query: DiscoveryJobRequest) -> None:
 
 @app.post("/api/discovery/jobs", status_code=202)
 def submit_discovery_job(
-    query: DiscoveryJobRequest, tasks: BackgroundTasks, response: Response
+    query: DiscoveryJobRequest,
+    tasks: BackgroundTasks,
+    response: Response,
+    user: dict = Depends(current_user),
 ) -> DiscoveryJob:
     try:
-        job = job_store.create(query)
+        job = job_store.create(query, user["id"])
     except TooManyJobs as error:
-        raise HTTPException(503, "Discovery is busy. Please try again shortly.") from error
+        raise HTTPException(
+            503,
+            "Discovery is busy. Please try again shortly.",
+        ) from error
+
     response.headers["Location"] = f"/api/discovery/jobs/{job.id}"
     tasks.add_task(process_discovery_job, job.id, query)
+
     return job
 
 
 @app.get("/api/discovery/jobs/{job_id}")
-def get_discovery_job(job_id: UUID, response: Response) -> DiscoveryJob:
-    job = job_store.get(job_id)
+def get_discovery_job(
+    job_id: UUID,
+    response: Response,
+    user: dict = Depends(current_user),
+) -> DiscoveryJob:
+    job = job_store.get(job_id, user["id"])
     if job is None:
         raise HTTPException(404, "Discovery job not found.")
     response.headers["Cache-Control"] = "no-store"
@@ -117,8 +130,11 @@ def get_discovery_job(job_id: UUID, response: Response) -> DiscoveryJob:
 
 
 @app.post("/api/discovery/jobs/{job_id}/extract", response_model=ExtractedCompanies)
-def extract_job_companies(job_id: UUID) -> ExtractedCompanies:
-    job = job_store.get(job_id)
+def extract_job_companies(
+    job_id: UUID,
+    user: dict = Depends(current_user),
+) -> ExtractedCompanies:
+    job = job_store.get(job_id, user["id"])
     if job is None:
         raise HTTPException(404, "Search job not found.")
     if job.status != "succeeded" or job.sources is None:
@@ -431,7 +447,7 @@ def delete_company(company_id: int):
 
 
 @app.get("/api/search-history")
-def list_search_history():
+def list_search_history(user: dict = Depends(current_user)):
     from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError
 
@@ -453,10 +469,12 @@ def list_search_history():
                     SELECT id, keyword, market, source, status,
                            created_at, completed_at
                     FROM search_history
+                    WHERE user_id = :user_id
                     ORDER BY created_at DESC
                     LIMIT 100
                     """
-                )
+                ),
+                {"user_id": user["id"]},
             ).mappings().all()
 
             return [dict(row) for row in rows]

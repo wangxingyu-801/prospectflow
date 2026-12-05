@@ -28,7 +28,7 @@ class DiscoveryJobStore:
             )
         )
 
-    def create(self, query: DiscoveryJobRequest) -> DiscoveryJob:
+    def create(self, query: DiscoveryJobRequest, user_id: int) -> DiscoveryJob:
         job_id = uuid4()
         engine = create_database_engine()
 
@@ -57,10 +57,10 @@ class DiscoveryJobStore:
                 connection.execute(
                     text(
                         """
-                        INSERT INTO search_history
-                            (id, keyword, market, source, status)
-                        VALUES
-                            (:id, :keyword, :market, :source, 'queued')
+                INSERT INTO search_history
+                    (id, keyword, market, source, status, user_id)
+                VALUES
+                    (:id, :keyword, :market, :source, 'queued', :user_id) 
                         """
                     ),
                     {
@@ -68,6 +68,7 @@ class DiscoveryJobStore:
                         "keyword": query.keyword.strip(),
                         "market": query.market,
                         "source": query.source,
+                        "user_id": user_id,
                     },
                 )
 
@@ -75,7 +76,7 @@ class DiscoveryJobStore:
         finally:
             engine.dispose()
 
-    def get(self, job_id: UUID) -> DiscoveryJob | None:
+    def get(self, job_id: UUID, user_id: int) -> DiscoveryJob | None:
         engine = create_database_engine()
 
         try:
@@ -108,7 +109,7 @@ class DiscoveryJobStore:
                                 ORDER BY id
                                 """
                             ),
-                            {"id": job_id},
+                            {"id": job_id, "user_id": user_id},
                         ).mappings()
                     ]
 
@@ -150,7 +151,7 @@ class DiscoveryJobStore:
                                 THEN CURRENT_TIMESTAMP
                                 ELSE NULL
                             END
-                        WHERE id = :id
+                        WHERE id = :id AND user_id = :user_id
                           AND status IN ('queued', 'running')
                         """
                     ),
