@@ -18,3 +18,4 @@ docs/private/
 test-results/
 playwright-report/
 .DS_Store
+.neon
