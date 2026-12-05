@@ -31,6 +31,8 @@
 .button-primary { color: #fff; background: var(--accent); }
 .button-primary:hover { background: #10584f; }
 .panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 1px 2px #17263508; }
+.batch-search-form { display: grid; gap: 10px; justify-items: start; }
+.batch-search-form select, .batch-search-form textarea { width: min(100%, 520px); padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .pipeline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: start; }
 .pipeline-column { padding: 16px; }
 .pipeline-column h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }

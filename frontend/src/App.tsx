@@ -9,12 +9,14 @@ import type { Prospect } from './prospects'
 import { DatabaseCompanies } from './pages/DatabaseCompanies'
 import { SearchHistory } from './pages/SearchHistory'
 import { PipelineBoard } from './pages/PipelineBoard'
+import { BatchSearch } from './pages/BatchSearch'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/prospects', label: 'Prospects', icon: UsersRound },
   { to: '/pipeline', label: 'Sales Pipeline', icon: UsersRound },
+  { to: '/batch-search', label: 'Batch Search', icon: Compass },
   { to: '/database-companies', label: 'Database Companies', icon: UsersRound },
   { to: '/search-history', label: 'Search History', icon: Compass },
 ]
@@ -86,6 +88,7 @@ function App() {
               <Route path="/discover" element={<Discover prospects={load.demoRows} />} />
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
               <Route path="/pipeline" element={<PipelineBoard prospects={load.rows} />} />
+              <Route path="/batch-search" element={<BatchSearch />} />
               <Route path="/database-companies" element={<DatabaseCompanies />} />
               <Route path="/search-history" element={<SearchHistory />} />
               <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} onUpdated={retry} />} />
