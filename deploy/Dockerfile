@@ -3,6 +3,7 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+ARG VITE_LIVE_SEARCH=0
 RUN npm run build
 
 FROM python:3.13-slim
