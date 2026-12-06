@@ -77,7 +77,7 @@ export function BatchSearch() {
   disabled={submitting}
 >
   <option value="demo">Demo companies</option>
-  <option value="direct">Direct Tavily</option>
+  <option value="direct">Web search (Tavily)</option>
 </select>
 
 <p>

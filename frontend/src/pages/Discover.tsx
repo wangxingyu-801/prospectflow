@@ -61,9 +61,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
     const source =
       liveSearchEnabled && selectedSource === 'direct'
         ? 'direct'
-        : liveSearchEnabled && selectedSource === 'live'
-          ? 'live'
-          : 'demo'
+        : 'demo'
     const request = new AbortController()
     submission.current = request
     setSubmitting(true)
@@ -108,9 +106,8 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
         </label>
         {liveSearchEnabled && (
           <label>Source
-            <select key={jobId} name="source" defaultValue={params.get('source') ?? 'direct'}>
-              <option value="direct">Direct Tavily</option>
-              <option value="live">Web search (Activepieces, requires setup)</option>
+            <select key={jobId} name="source" defaultValue={params.get('source') === 'demo' ? 'demo' : 'direct'}>
+              <option value="direct">Web search (Tavily)</option>
               <option value="demo">Demo companies</option>
             </select>
           </label>
