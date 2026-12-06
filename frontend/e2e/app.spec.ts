@@ -79,7 +79,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 
-test('account page can show a successful login', async ({ page }) => {
+test('successful login opens the search page', async ({ page }) => {
   await page.goto('/account')
 
   await page.getByLabel('Email').fill('test@example.com')
@@ -89,11 +89,18 @@ test('account page can show a successful login', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Log in' }).click()
 
-  await expect(
-    page.getByRole('heading', { name: 'Signed in' }),
-  ).toBeVisible()
+  await expect(page).toHaveURL(/\/discover$/)
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible()
+})
 
-  await expect(page.getByText('test@example.com')).toBeVisible()
+test('failed login stays on the account page', async ({ page }) => {
+  await page.route('**/api/auth/login', route => route.fulfill({ status: 401, json: { detail: 'Invalid credentials.' } }))
+  await page.goto('/account')
+  await page.getByLabel('Email').fill('test@example.com')
+  await page.getByLabel('Password — at least 10 characters').fill('wrong-password')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page).toHaveURL(/\/account$/)
+  await expect(page.getByText('Invalid credentials.')).toBeVisible()
 })
 
 

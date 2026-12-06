@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 
 type User = { id: number; email: string }
 type LinkMode = 'register' | 'reset'
 
 export function Account() {
+  const navigate = useNavigate()
   const [user, setUser] = useState<User | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -63,8 +65,8 @@ export function Account() {
         const result = await post(`/api/auth/email/${action}`, { email })
         setMessage(result.message)
       } else if (action === 'login' || action === 'register') {
-        const result = await post(`/api/auth/${action}`, { email, password })
-        if (action === 'login') { setUser(result); setMessage('Logged in successfully.') }
+        await post(`/api/auth/${action}`, { email, password })
+        if (action === 'login') navigate('/discover', { replace: true })
         else setMessage('Account created. You can now log in.')
       }
       setPassword('')
