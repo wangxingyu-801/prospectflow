@@ -1,0 +1,169 @@
+"""Opt-in email ownership and password recovery for the existing accounts."""
+import hashlib
+import json
+import logging
+import os
+import secrets
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import Request as URLRequest, urlopen
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from .auth import get_engine, hash_password, hash_token, normalize_email
+
+router = APIRouter(prefix='/api/auth', tags=['authentication'])
+GENERIC_MESSAGE = 'If the address is eligible, an email will be sent.'
+
+
+def enabled():
+    return os.environ.get('EMAIL_AUTH_ENABLED') == '1'
+
+
+def configuration():
+    origin = os.environ.get('PUBLIC_ORIGIN', '').strip()
+    try:
+        parsed = urlsplit(origin)
+        valid = (parsed.scheme == 'https' and parsed.hostname and not parsed.username
+                 and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment)
+        parsed.port
+    except ValueError:
+        valid = False
+    key = os.environ.get('BREVO_API_KEY', '').strip()
+    sender = os.environ.get('BREVO_SENDER_EMAIL', '').strip()
+    if not valid or not key or not sender:
+        raise HTTPException(503, 'Email service is not configured.')
+    return origin, key, sender
+
+
+class EmailRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class FinishRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+    password: str = Field(min_length=10, max_length=128)
+
+
+def send_email(recipient, link, key, sender, purpose):
+    subject = 'Verify your email' if purpose == 'register' else 'Reset your password'
+    message = (f'{subject} for Nordic Prospect AI. Open this link to continue:\n\n'
+               f'{link}\n\nThis link expires in 30 minutes and can be used once. '
+               'If you did not request it, ignore this email.')
+    body = json.dumps({'sender': {'name': 'Nordic Prospect AI', 'email': sender},
+                       'to': [{'email': recipient}], 'subject': subject,
+                       'textContent': message}).encode('utf-8')
+    request = URLRequest('https://api.brevo.com/v3/smtp/email', data=body,
+                         headers={'api-key': key, 'content-type': 'application/json'}, method='POST')
+    try:
+        with urlopen(request, timeout=10) as response:
+            if response.status not in (200, 201, 202):
+                raise HTTPException(503, 'Email delivery is unavailable.')
+    except (HTTPError, URLError, TimeoutError, OSError) as error:
+        raise HTTPException(503, 'Email delivery is unavailable.') from error
+
+
+@router.get('/email/status')
+def email_status():
+    return {'enabled': enabled()}
+
+
+def request_link(email, purpose):
+    if not enabled():
+        raise HTTPException(404, 'Email authentication is unavailable.')
+    origin, key, sender = configuration()
+    email = normalize_email(email)
+    token = secrets.token_urlsafe(32)
+    email_hash = hashlib.sha256(email.encode()).hexdigest()
+    engine = get_engine()
+    should_send = False
+    try:
+        with engine.begin() as conn:
+            conn.execute(text('SELECT pg_advisory_xact_lock(734924)'))
+            counts = conn.execute(text("""
+                SELECT COUNT(*) FILTER (WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours') AS total,
+                       COUNT(*) FILTER (WHERE email_hash = :email_hash AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour') AS personal
+                FROM auth_email_requests
+                WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
+            """), {'email_hash': email_hash}).mappings().one()
+            if counts['total'] >= 50 or counts['personal'] >= 3:
+                raise HTTPException(429, 'Too many email requests. Please try again later.')
+            conn.execute(text('INSERT INTO auth_email_requests (email_hash) VALUES (:email_hash)'), {'email_hash': email_hash})
+            user = conn.execute(text('SELECT id FROM users WHERE email = :email'), {'email': email}).mappings().first()
+            if (purpose == 'register' and not user) or (purpose == 'reset' and user):
+                conn.execute(text("""
+                    INSERT INTO auth_email_tokens (token_hash, purpose, email, user_id, expires_at)
+                    VALUES (:token_hash, :purpose, :email, :user_id, CURRENT_TIMESTAMP + INTERVAL '30 minutes')
+                """), {'token_hash': hash_token(token), 'purpose': purpose, 'email': email,
+                       'user_id': user['id'] if user else None})
+                should_send = True
+        if should_send:
+            try:
+                send_email(email, f'{origin}/account#{purpose}={token}', key, sender, purpose)
+            except HTTPException:
+                # Do not expose whether an address exists if the provider is down.
+                logging.getLogger(__name__).warning('Authentication email delivery failed')
+        return {'message': GENERIC_MESSAGE}
+    except SQLAlchemyError as error:
+        raise HTTPException(503, 'Email authentication is unavailable.') from error
+    finally:
+        engine.dispose()
+
+
+@router.post('/email/register')
+def request_registration(data: EmailRequest):
+    if os.environ.get('PUBLIC_REGISTRATION_ENABLED') != '1':
+        raise HTTPException(403, 'Public registration is disabled.')
+    return request_link(data.email, 'register')
+
+
+@router.post('/email/reset')
+def request_password_reset(data: EmailRequest):
+    return request_link(data.email, 'reset')
+
+
+@router.post('/email/complete')
+def complete_email(data: FinishRequest):
+    if not enabled():
+        raise HTTPException(404, 'Email authentication is unavailable.')
+    engine = get_engine()
+    try:
+        with engine.begin() as conn:
+            row = conn.execute(text("""
+                SELECT purpose, email, user_id FROM auth_email_tokens
+                WHERE token_hash = :hash AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+                FOR UPDATE
+            """), {'hash': hash_token(data.token)}).mappings().first()
+            if not row:
+                raise HTTPException(400, 'This link is invalid or expired.')
+            password_hash = hash_password(data.password)
+            if row['purpose'] == 'register':
+                conn.execute(text("""
+                    INSERT INTO users (email, password_hash, email_verified_at)
+                    VALUES (:email, :password_hash, CURRENT_TIMESTAMP)
+                """), {'email': row['email'], 'password_hash': password_hash})
+            elif row['purpose'] == 'reset':
+                updated = conn.execute(text("""
+                    UPDATE users SET password_hash = :password_hash, email_verified_at = CURRENT_TIMESTAMP
+                    WHERE id = :user_id AND email = :email
+                """), {'password_hash': password_hash, 'user_id': row['user_id'], 'email': row['email']})
+                if updated.rowcount != 1:
+                    raise HTTPException(400, 'This link is invalid or expired.')
+                conn.execute(text('DELETE FROM user_sessions WHERE user_id = :user_id'), {'user_id': row['user_id']})
+            else:
+                raise HTTPException(400, 'This link is invalid or expired.')
+            # Invalidate every other outstanding link for the same address.
+            conn.execute(text("""
+                UPDATE auth_email_tokens SET consumed_at = CURRENT_TIMESTAMP
+                WHERE email = :email AND consumed_at IS NULL
+            """), {'email': row['email']})
+        return {'message': 'Password saved. You can now log in.'}
+    except IntegrityError as error:
+        raise HTTPException(400, 'This link is invalid or expired.') from error
+    except SQLAlchemyError as error:
+        raise HTTPException(503, 'Email authentication is unavailable.') from error
+    finally:
+        engine.dispose()

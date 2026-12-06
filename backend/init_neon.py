@@ -14,7 +14,7 @@ SCRIPTS = (
     "schema.sql", "create_search_history.sql", "create_crm_tables.sql",
     "add_company_fields.sql", "add_company_source_url.sql",
     "add_search_results.sql", "add_user_ownership.sql", "company_domain_per_user.sql",
-    "create_api_usage.sql",
+    "create_api_usage.sql", "create_auth_email_tokens.sql",
 )
 
 

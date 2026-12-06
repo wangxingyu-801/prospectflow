@@ -101,6 +101,9 @@ def register(credentials: Credentials):
     if is_production() and os.environ.get("PUBLIC_REGISTRATION_ENABLED") != "1":
         raise HTTPException(status_code=403, detail="Public registration is disabled.")
 
+    if os.environ.get("EMAIL_AUTH_ENABLED") == "1":
+        raise HTTPException(status_code=403, detail="Please register through email verification.")
+
     email = normalize_email(credentials.email)
     password_hash = hash_password(credentials.password)
     engine = get_engine()
@@ -142,11 +145,13 @@ def login(credentials: Credentials, response: Response):
 
     try:
         with engine.begin() as connection:
+            verified_column = ", email_verified_at" if os.environ.get("EMAIL_AUTH_ENABLED") == "1" else ""
             user = connection.execute(
-                text("""
-                    SELECT id, email, password_hash
+                text(f"""
+                    SELECT id, email, password_hash{verified_column}
                     FROM users
                     WHERE email = :email
+                    FOR UPDATE
                 """),
                 {"email": email},
             ).mappings().first()
@@ -159,6 +164,9 @@ def login(credentials: Credentials, response: Response):
                     status_code=401,
                     detail="Incorrect email or password.",
                 )
+
+            if os.environ.get("EMAIL_AUTH_ENABLED") == "1" and not user["email_verified_at"]:
+                raise HTTPException(status_code=403, detail="Verify your email by resetting your password.")
 
             token = secrets.token_urlsafe(32)
 
@@ -211,13 +219,15 @@ def current_user(request: Request):
 
     try:
         with engine.connect() as connection:
+            verified_clause = "AND users.email_verified_at IS NOT NULL" if os.environ.get("EMAIL_AUTH_ENABLED") == "1" else ""
             user = connection.execute(
-                text("""
+                text(f"""
                     SELECT users.id, users.email
                     FROM user_sessions
                     JOIN users ON users.id = user_sessions.user_id
                     WHERE user_sessions.token_hash = :token_hash
                       AND user_sessions.expires_at > CURRENT_TIMESTAMP
+                      {verified_clause}
                 """),
                 {"token_hash": hash_token(token)},
             ).mappings().first()

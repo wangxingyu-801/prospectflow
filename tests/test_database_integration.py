@@ -219,3 +219,50 @@ def test_company_domain_and_user_isolation(client):
     assert {company["id"] for company in list_a.json()} == {
         company_a_id
     }
+
+
+def test_verified_registration_and_password_reset(database_engine, monkeypatch):
+    from backend import auth, auth_email
+    from fastapi import HTTPException, Response
+    from urllib.parse import urlsplit, parse_qs
+
+    with database_engine.begin() as conn:
+        conn.exec_driver_sql('CREATE TABLE users (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL)')
+        conn.exec_driver_sql('CREATE TABLE user_sessions (user_id BIGINT NOT NULL REFERENCES users(id), token_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL)')
+        migration = (Path(__file__).parent.parent / 'backend/create_auth_email_tokens.sql').read_text()
+        for statement in migration.split(';'):
+            if statement.strip():
+                conn.exec_driver_sql(statement)
+    monkeypatch.setenv('EMAIL_AUTH_ENABLED', '1')
+    monkeypatch.setenv('PUBLIC_REGISTRATION_ENABLED', '1')
+    monkeypatch.setenv('PUBLIC_ORIGIN', 'https://example.com')
+    monkeypatch.setenv('BREVO_API_KEY', 'example-key')
+    monkeypatch.setenv('BREVO_SENDER_EMAIL', 'sender@example.com')
+    monkeypatch.setattr(auth_email, 'get_engine', lambda: database_engine)
+    monkeypatch.setattr(auth, 'get_engine', lambda: database_engine)
+    sent = []
+    monkeypatch.setattr(auth_email, 'send_email', lambda email, link, key, sender, purpose: sent.append((email, link, purpose)))
+
+    auth_email.request_registration(auth_email.EmailRequest(email='person@example.com'))
+    assert len(sent) == 1
+    registration_token = parse_qs(urlsplit(sent[-1][1]).fragment)['register'][0]
+    with database_engine.connect() as conn:
+        assert conn.execute(text('SELECT count(*) FROM users')).scalar_one() == 0
+        assert conn.execute(text('SELECT token_hash FROM auth_email_tokens')).scalar_one() != registration_token
+    auth_email.complete_email(auth_email.FinishRequest(token=registration_token, password='first-password-123'))
+    with pytest.raises(HTTPException):
+        auth_email.complete_email(auth_email.FinishRequest(token=registration_token, password='another-password-123'))
+    auth.login(auth.Credentials(email='person@example.com', password='first-password-123'), Response())
+    with database_engine.connect() as conn:
+        assert conn.execute(text('SELECT count(*) FROM user_sessions')).scalar_one() == 1
+
+    auth_email.request_password_reset(auth_email.EmailRequest(email='person@example.com'))
+    reset_token = parse_qs(urlsplit(sent[-1][1]).fragment)['reset'][0]
+    auth_email.complete_email(auth_email.FinishRequest(token=reset_token, password='second-password-456'))
+    with database_engine.connect() as conn:
+        assert conn.execute(text('SELECT count(*) FROM user_sessions')).scalar_one() == 0
+    with pytest.raises(HTTPException):
+        auth.login(auth.Credentials(email='person@example.com', password='first-password-123'), Response())
+    auth.login(auth.Credentials(email='person@example.com', password='second-password-456'), Response())
+    with pytest.raises(HTTPException):
+        auth_email.complete_email(auth_email.FinishRequest(token=reset_token, password='third-password-789'))

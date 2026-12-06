@@ -62,6 +62,8 @@ from .auth import current_user
 from .usage_limits import reserve
 
 app.include_router(auth_router)
+from .auth_email import router as auth_email_router
+app.include_router(auth_email_router)
 from .email_drafts import router as email_drafts_router
 
 app.include_router(email_drafts_router)
