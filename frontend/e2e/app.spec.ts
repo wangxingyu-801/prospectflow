@@ -94,6 +94,18 @@ test('successful login opens the search page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible()
 })
 
+test('sign up requests an email verification link', async ({ page }) => {
+  await page.route('**/api/auth/email/status', route => route.fulfill({ json: { enabled: true } }))
+  await page.route('**/api/auth/email/register', route => route.fulfill({ json: { message: 'Check your email.' } }))
+  await page.goto('/account')
+  await page.getByLabel('Email').fill('test@example.com')
+  await expect(page.getByText('We’ll send you a link', { exact: false })).toBeVisible()
+  const request = page.waitForRequest(request => request.url().endsWith('/api/auth/email/register') && request.method() === 'POST')
+  await page.getByRole('button', { name: 'Sign up' }).click()
+  expect((await request).postDataJSON()).toEqual({ email: 'test@example.com' })
+  await expect(page.getByText('Check your email.')).toBeVisible()
+})
+
 test('failed login stays on the account page', async ({ page }) => {
   await page.route('**/api/auth/login', route => route.fulfill({ status: 401, json: { detail: 'Invalid credentials.' } }))
   await page.goto('/account')

@@ -58,7 +58,7 @@ function App() {
   return (
     <div className="workspace">
       <aside className="sidebar">
-        <Link className="brand" to="/dashboard">
+        <Link className="brand" to="/" aria-label="ProspectFlow home">
           <span className="brand-icon"><Orbit size={23} aria-hidden="true" /></span>
           <span>ProspectFlow</span>
         </Link>

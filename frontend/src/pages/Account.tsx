@@ -115,8 +115,8 @@ export function Account() {
             <input ref={emailInput} id="account-email" type="email" autoComplete="email" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
             <label htmlFor="account-password">Password — at least 10 characters</label>
             <input ref={passwordInput} id="account-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
-            {emailEnabled && <p>To register, enter your email and request a link. You will choose your password after opening it.</p>}
-            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('register')}>{emailEnabled ? 'Send registration link' : 'Create account'}</button>
+            {emailEnabled && <p>To sign up, enter your email. We’ll send you a link to verify your email and set your password.</p>}
+            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('register')}>Sign up</button>
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('login')}>Log in</button>
             {emailEnabled && <button className="button" type="button" disabled={busy} onClick={() => void run('reset')}>Forgot password?</button>}
           </>
