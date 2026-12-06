@@ -104,6 +104,39 @@ test('failed login stays on the account page', async ({ page }) => {
   await expect(page.getByText('Invalid credentials.')).toBeVisible()
 })
 
+test('short passwords receive a clear message without a login request', async ({ page }) => {
+  let loginRequests = 0
+  await page.route('**/api/auth/login', async route => { loginRequests++; await route.fulfill({ json: {} }) })
+  await page.goto('/account')
+  await page.getByLabel('Email').fill('test@example.com')
+  await page.getByLabel('Password — at least 10 characters').fill('short')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByText('Please enter a password of at least 10 characters.')).toBeVisible()
+  expect(loginRequests).toBe(0)
+})
+
+test('non-JSON rate limit response gives a useful message', async ({ page }) => {
+  await page.route('**/api/auth/login', route => route.fulfill({ status: 429, contentType: 'text/html', body: 'Too many requests' }))
+  await page.goto('/account')
+  await page.getByLabel('Email').fill('test@example.com')
+  await page.getByLabel('Password — at least 10 characters').fill('test-password-123')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByText('Too many requests. Please wait a moment and try again.')).toBeVisible()
+})
+
+test('login reads values filled without input events', async ({ page }) => {
+  await page.goto('/account')
+  for (const [label, value] of [['Email', 'test@example.com'], ['Password — at least 10 characters', 'test-password-123']]) {
+    await page.getByLabel(label).evaluate((element, filled) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(element, filled)
+    }, value)
+  }
+  const request = page.waitForRequest(request => request.url().endsWith('/api/auth/login') && request.method() === 'POST')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  expect((await request).postDataJSON()).toEqual({ email: 'test@example.com', password: 'test-password-123' })
+  await expect(page).toHaveURL(/\/discover$/)
+})
+
 
 test('prospect list opens a company detail page', async ({ page }) => {
   await page.goto('/prospects')

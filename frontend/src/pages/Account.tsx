@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 type User = { id: number; email: string }
@@ -6,6 +6,8 @@ type LinkMode = 'register' | 'reset'
 
 export function Account() {
   const navigate = useNavigate()
+  const emailInput = useRef<HTMLInputElement>(null)
+  const passwordInput = useRef<HTMLInputElement>(null)
   const [user, setUser] = useState<User | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -39,8 +41,13 @@ export function Account() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     })
-    const data = await response.json()
-    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Request failed.')
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+      if (response.status === 429) throw new Error('Too many requests. Please wait a moment and try again.')
+      if (response.status === 422) throw new Error('Please check your email and password. Passwords must have at least 10 characters.')
+      throw new Error(typeof data?.detail === 'string' ? data.detail : 'Request failed. Please try again later.')
+    }
+    if (data === null) throw new Error('Unexpected server response. Please try again later.')
     return data
   }
 
@@ -49,6 +56,15 @@ export function Account() {
     setBusy(true)
     setMessage('')
     try {
+      // Password managers can fill fields without updating React state in some browsers.
+      const currentEmail = emailInput.current?.value ?? email
+      const currentPassword = passwordInput.current?.value ?? password
+      if (['login', 'register', 'reset'].includes(action) && !currentEmail.trim()) {
+        throw new Error('Please enter your email address.')
+      }
+      if ((action === 'login' || action === 'complete' || (action === 'register' && !emailEnabled)) && currentPassword.length < 10) {
+        throw new Error('Please enter a password of at least 10 characters.')
+      }
       if (action === 'logout') {
         await post('/api/auth/logout')
         setUser(null)
@@ -57,15 +73,15 @@ export function Account() {
         const result = await post('/api/auth/email/test-delivery')
         setMessage(result.message)
       } else if (action === 'complete' && link) {
-        const result = await post('/api/auth/email/complete', { token: link.token, password })
+        const result = await post('/api/auth/email/complete', { token: link.token, password: currentPassword })
         setLink(null)
         setUser(null)
         setMessage(result.message)
       } else if (action === 'reset' || (action === 'register' && emailEnabled)) {
-        const result = await post(`/api/auth/email/${action}`, { email })
+        const result = await post(`/api/auth/email/${action}`, { email: currentEmail })
         setMessage(result.message)
       } else if (action === 'login' || action === 'register') {
-        await post(`/api/auth/${action}`, { email, password })
+        await post(`/api/auth/${action}`, { email: currentEmail, password: currentPassword })
         if (action === 'login') navigate('/discover', { replace: true })
         else setMessage('Account created. You can now log in.')
       }
@@ -84,7 +100,7 @@ export function Account() {
             <h2>{link.mode === 'register' ? 'Verify email and create password' : 'Reset your password'}</h2>
             <p>Choose a password to finish. This link can be used once.</p>
             <label htmlFor="new-password">New password — at least 10 characters</label>
-            <input id="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
+            <input ref={passwordInput} id="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('complete')}>Save password</button>
           </>
         ) : user ? (
@@ -96,9 +112,9 @@ export function Account() {
         ) : (
           <>
             <label htmlFor="account-email">Email</label>
-            <input id="account-email" type="email" autoComplete="email" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
+            <input ref={emailInput} id="account-email" type="email" autoComplete="email" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
             <label htmlFor="account-password">Password — at least 10 characters</label>
-            <input id="account-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
+            <input ref={passwordInput} id="account-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
             {emailEnabled && <p>To register, enter your email and request a link. You will choose your password after opening it.</p>}
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('register')}>{emailEnabled ? 'Send registration link' : 'Create account'}</button>
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('login')}>Log in</button>
