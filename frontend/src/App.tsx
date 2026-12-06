@@ -1,7 +1,7 @@
 import { Compass, LayoutDashboard, Orbit, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
-import { fetchDatabaseProspects, fetchProspects } from './api'
+import { fetchDatabaseProspects, fetchProspects, SignInRequiredError } from './api'
 import { Dashboard } from './pages/Dashboard'
 import { Discover } from './pages/Discover'
 import { NotFound, ProspectDetail, ProspectList } from './pages/Prospects'
@@ -26,7 +26,7 @@ const navigation = [
 function App() {
   const location = useLocation()
   const [load, setLoad] = useState<
-    | { status: 'loading' | 'error' }
+    | { status: 'loading' | 'error' | 'sign-in-required' }
     | { status: 'ready'; rows: Prospect[]; demoRows: Prospect[] }
   >({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -43,8 +43,8 @@ function App() {
           setLoad({ status: 'ready', rows, demoRows })
         }
       },
-      () => {
-        if (!request.signal.aborted) setLoad({ status: 'error' })
+      (error: unknown) => {
+        if (!request.signal.aborted) setLoad({ status: error instanceof SignInRequiredError ? 'sign-in-required' : 'error' })
       },
     )
     return () => request.abort()
@@ -80,6 +80,13 @@ function App() {
                     {location.pathname === '/account' ? <Account /> : (
             <>
           {load.status === 'loading' && <p className="panel empty-state" role="status">Loading prospects…</p>}
+          {load.status === 'sign-in-required' && (
+            <div className="panel empty-state">
+              <h1>Welcome to Nordic Prospect AI</h1>
+              <p>Log in or create an account to find and manage company prospects.</p>
+              <Link className="button button-primary mt-3" to="/account">Log in or sign up</Link>
+            </div>
+          )}
           {load.status === 'error' && (
             <div className="panel empty-state">
               <p role="alert">Could not reach the prospects API.</p>

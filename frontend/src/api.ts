@@ -1,6 +1,7 @@
 import type { Prospect } from './prospects'
 
 export type DiscoveryFilters = { market?: string; keyword?: string }
+export class SignInRequiredError extends Error {}
 export type SearchSource = { title: string; url: string; content: string }
 export type DiscoveryJob = {
   id: string
@@ -67,6 +68,7 @@ export async function fetchDatabaseProspects(
 ): Promise<Prospect[]> {
   const response = await fetch('/api/companies', { signal })
 
+  if (response.status === 401) throw new SignInRequiredError('Please sign in.')
   if (!response.ok) {
     throw new Error('Could not load database companies.')
   }
