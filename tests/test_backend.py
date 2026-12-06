@@ -51,8 +51,13 @@ def test_score_for_company_with_all_signals():
     company = make_company(market='Sweden', industry='B2B SaaS', description='Subscription software', source_url='https://example.com')
     score, reason = score_company(company)
     assert score == 100
-    assert 'Nordic market' in reason
+    assert 'Nordic market' not in reason
     assert 'Source link' in reason
+
+
+def test_score_does_not_depend_on_country():
+    details = {'industry': 'software', 'source_url': 'https://example.com'}
+    assert score_company(make_company(market='Sweden', **details)) == score_company(make_company(market='Japan', **details))
 
 
 def test_score_for_company_without_signals():

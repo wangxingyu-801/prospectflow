@@ -6,6 +6,7 @@ from requests.exceptions import HTTPError
 from tavily import TavilyClient
 
 from .models import SearchSource
+from .search_query import build_company_query
 
 
 class TavilySearchError(Exception):
@@ -17,11 +18,7 @@ def search_companies(market: str | None, keyword: str) -> list[SearchSource]:
     if not api_key:
         raise TavilySearchError("Tavily API key is not configured.")
 
-    region = market or "the Nordic countries"
-    query = f"B2B SaaS companies based in {region}"
-
-    if keyword.strip():
-        query += f" offering {keyword.strip()}"
+    query = build_company_query(market, keyword)
 
     try:
         client = TavilyClient(api_key=api_key)

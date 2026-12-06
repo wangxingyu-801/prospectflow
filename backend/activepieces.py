@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from pydantic import ValidationError
 
 from .models import LiveSearchResults, SearchSource
+from .search_query import build_company_query
 
 
 class WebhookNotConfigured(Exception):
@@ -83,10 +84,7 @@ def decode_webhook_response(reply: object) -> object:
 
 
 def search_live(job_id: UUID, market: str | None, keyword: str) -> list[SearchSource]:
-    region = market or "the Nordic countries"
-    query = f"B2B SaaS companies based in {region}"
-    if keyword:
-        query += f" offering {keyword}"
+    query = build_company_query(market, keyword)
     key = str(job_id)
     call_webhook({"action": "start", "jobId": key, "query": query}, synchronous=False)
 

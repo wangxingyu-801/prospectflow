@@ -5,9 +5,9 @@ export function Landing() {
   return (
     <div className="landing">
       <header className="landing-header landing-container">
-        <Link className="landing-brand" to="/" aria-label="Nordic Prospect AI home">
+        <Link className="landing-brand" to="/" aria-label="Prospect AI home">
           <span className="landing-logo"><Orbit size={22} aria-hidden="true" /></span>
-          <span>Nordic Prospect <b>AI</b></span>
+          <span>Prospect <b>AI</b></span>
         </Link>
         <nav className="landing-nav" aria-label="Main navigation">
           <a className="landing-nav-features" href="#how-it-works">How it works</a>
@@ -21,7 +21,7 @@ export function Landing() {
           <div className="landing-intro">
             <div className="landing-eyebrow"><span /> A LITTLE MORE FOCUS FOR YOUR NEXT OPPORTUNITY</div>
             <h1>Find the right<br /><em>companies.</em><br />Make your next move.</h1>
-            <p>Discover companies across the Nordics, turn web research into useful insights, and keep your prospects in one place.</p>
+            <p>Discover companies around the world, turn web research into useful insights, and keep your prospects in one place.</p>
             <div className="landing-actions">
               <Link className="landing-button" to="/account">Get started <ArrowRight size={18} aria-hidden="true" /></Link>
               <a className="landing-secondary" href="#how-it-works">See how it works <ArrowDown size={16} aria-hidden="true" /></a>
@@ -58,7 +58,7 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <footer className="landing-footer landing-container"><span>© {new Date().getFullYear()} Nordic Prospect AI</span><span>Thoughtful research, one company at a time.</span></footer>
+      <footer className="landing-footer landing-container"><span>© {new Date().getFullYear()} Prospect AI</span><span>Thoughtful research, one company at a time.</span></footer>
     </div>
   )
 }

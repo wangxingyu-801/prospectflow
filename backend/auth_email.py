@@ -50,14 +50,14 @@ class FinishRequest(BaseModel):
 
 def send_email(recipient, link, key, sender, purpose):
     if purpose == 'preflight':
-        subject = 'Nordic Prospect AI delivery test'
-        message = 'This test email was sent by your Nordic Prospect AI server.'
+        subject = 'Prospect AI delivery test'
+        message = 'This test email was sent by your Prospect AI server.'
     else:
         subject = 'Verify your email' if purpose == 'register' else 'Reset your password'
-        message = (f'{subject} for Nordic Prospect AI. Open this link to continue:\n\n'
+        message = (f'{subject} for Prospect AI. Open this link to continue:\n\n'
                    f'{link}\n\nThis link expires in 30 minutes and can be used once. '
                    'If you did not request it, ignore this email.')
-    body = json.dumps({'sender': {'name': 'Nordic Prospect AI', 'email': sender},
+    body = json.dumps({'sender': {'name': 'Prospect AI', 'email': sender},
                        'to': [{'email': recipient}], 'subject': subject,
                        'textContent': message}).encode('utf-8')
     request = URLRequest('https://api.brevo.com/v3/smtp/email', data=body,

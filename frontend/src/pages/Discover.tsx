@@ -94,7 +94,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
   return (
     <>
       <header className="page-heading">
-        <div><h1>Discover</h1><p>{liveSearchEnabled ? 'Search the web for Nordic SaaS sources or explore the demo dataset.' : 'Find companies by market, name, or industry in the demo dataset.'}</p></div>
+        <div><h1>Discover</h1><p>{liveSearchEnabled ? 'Search the web for companies worldwide or explore the demo dataset. Check company locations and sources before saving.' : 'Find companies by market, name, or industry in the demo dataset.'}</p></div>
       </header>
       <form className="panel search-form" onSubmit={(event) => void search(event)}>
         <label>Company or industry
@@ -102,7 +102,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
         </label>
         <label>Market
           <select key={jobId} name="market" defaultValue={params.get('market') ?? ''}>
-            <option value="">All markets</option>
+            <option value="">Worldwide</option>
             {markets.map((market) => <option key={market}>{market}</option>)}
           </select>
         </label>

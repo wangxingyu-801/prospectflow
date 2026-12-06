@@ -1,9 +1,9 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints
 
-Market = Literal["Sweden", "Denmark", "Finland", "Norway"]
+Market = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Stage = Literal["Discovered", "Qualified", "Contacted", "Replied"]
 
 

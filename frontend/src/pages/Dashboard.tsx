@@ -18,7 +18,7 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
       <header className="page-heading">
         <div>
           <h1>Dashboard</h1>
-          <p>Monitor your Nordic SaaS pipeline and see who needs a follow-up.</p>
+          <p>Monitor your prospects and see who needs a follow-up.</p>
         </div>
         <Link className="button button-primary" to="/discover">
           <Compass size={17} aria-hidden="true" /> Discover companies

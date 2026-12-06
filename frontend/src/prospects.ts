@@ -1,5 +1,5 @@
 export const stages = ['Discovered', 'Qualified', 'Contacted', 'Replied'] as const
-export const markets = ['Sweden', 'Denmark', 'Finland', 'Norway'] as const
+export { markets } from './markets'
 
 export interface Prospect {
   id: string
