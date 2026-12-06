@@ -60,7 +60,7 @@ function App() {
       <aside className="sidebar">
         <Link className="brand" to="/dashboard">
           <span className="brand-icon"><Orbit size={23} aria-hidden="true" /></span>
-          <span>Prospect AI</span>
+          <span>ProspectFlow</span>
         </Link>
         <nav className="workspace-nav" aria-label="Main navigation">
           {navigation.map(({ to, label, icon: Icon }) => (
@@ -82,7 +82,7 @@ function App() {
           {load.status === 'loading' && <p className="panel empty-state" role="status">Loading prospects…</p>}
           {load.status === 'sign-in-required' && (
             <div className="panel empty-state">
-              <h1>Welcome to Prospect AI</h1>
+              <h1>Welcome to ProspectFlow</h1>
               <p>Log in or create an account to find and manage company prospects.</p>
               <Link className="button button-primary mt-3" to="/account">Log in or sign up</Link>
             </div>

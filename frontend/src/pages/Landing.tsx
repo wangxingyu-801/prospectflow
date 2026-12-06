@@ -5,9 +5,9 @@ export function Landing() {
   return (
     <div className="landing">
       <header className="landing-header landing-container">
-        <Link className="landing-brand" to="/" aria-label="Prospect AI home">
+        <Link className="landing-brand" to="/" aria-label="ProspectFlow home">
           <span className="landing-logo"><Orbit size={22} aria-hidden="true" /></span>
-          <span>Prospect <b>AI</b></span>
+          <span>Prospect<b>Flow</b></span>
         </Link>
         <nav className="landing-nav" aria-label="Main navigation">
           <a className="landing-nav-features" href="#how-it-works">How it works</a>
@@ -58,7 +58,7 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <footer className="landing-footer landing-container"><span>© {new Date().getFullYear()} Prospect AI</span><span>Thoughtful research, one company at a time.</span></footer>
+      <footer className="landing-footer landing-container"><span>© {new Date().getFullYear()} ProspectFlow</span><span>Thoughtful research, one company at a time.</span></footer>
     </div>
   )
 }

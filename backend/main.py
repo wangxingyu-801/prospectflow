@@ -25,7 +25,7 @@ from .models import (
 fixture_path = Path(__file__).parent / "data" / "prospects.json"
 demo_prospects = TypeAdapter(list[Prospect]).validate_json(fixture_path.read_bytes())
 
-app = FastAPI(title="Nordic Prospect AI")
+app = FastAPI(title="ProspectFlow")
 
 
 @app.middleware("http")

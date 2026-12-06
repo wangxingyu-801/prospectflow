@@ -27,7 +27,7 @@ export function PipelineBoard({ prospects }: { prospects: Prospect[] }) {
       const url = URL.createObjectURL(new Blob(['\ufeff', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = 'nordic-prospects.csv'
+      link.download = 'prospectflow-prospects.csv'
       document.body.appendChild(link)
       link.click()
       link.remove()
