@@ -19,9 +19,9 @@ const navigation = [
   { to: '/prospects', label: 'Prospects', icon: UsersRound },
   { to: '/pipeline', label: 'Sales Pipeline', icon: UsersRound },
   { to: '/batch-search', label: 'Batch Search', icon: Compass },
-  { to: '/account', label: 'Account', icon: UsersRound },
   { to: '/database-companies', label: 'Database Companies', icon: UsersRound },
   { to: '/search-history', label: 'Search History', icon: Compass },
+  { to: '/account', label: 'Account', icon: UsersRound },
 ]
 
 function App() {
