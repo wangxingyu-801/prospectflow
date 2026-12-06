@@ -76,13 +76,13 @@ export function Account() {
   return (
     <>
       <header className="page-heading"><div><h1>Account</h1><p>Register and log in to your workspace.</p></div></header>
-      <section className="panel company-detail batch-search-form">
+      <section className="panel company-detail batch-search-form account-form">
         {link ? (
           <>
             <h2>{link.mode === 'register' ? 'Verify email and create password' : 'Reset your password'}</h2>
             <p>Choose a password to finish. This link can be used once.</p>
             <label htmlFor="new-password">New password — at least 10 characters</label>
-            <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} />
+            <input id="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('complete')}>Save password</button>
           </>
         ) : user ? (
@@ -94,9 +94,9 @@ export function Account() {
         ) : (
           <>
             <label htmlFor="account-email">Email</label>
-            <input id="account-email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} />
+            <input id="account-email" type="email" autoComplete="email" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
             <label htmlFor="account-password">Password — at least 10 characters</label>
-            <input id="account-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} />
+            <input id="account-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
             {emailEnabled && <p>To register, enter your email and request a link. You will choose your password after opening it.</p>}
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('register')}>{emailEnabled ? 'Send registration link' : 'Create account'}</button>
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('login')}>Log in</button>
