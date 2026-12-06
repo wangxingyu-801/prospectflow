@@ -15,7 +15,7 @@ const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/prospects', label: 'Prospects', icon: UsersRound },
-  { to: '/pipeline', label: 'Sales Pipeline', icon: UsersRound },
+  { to: '/pipeline', label: 'Follow-up Pipeline', icon: UsersRound },
   { to: '/search-history', label: 'Search History', icon: Compass },
   { to: '/account', label: 'Account', icon: UsersRound },
 ]

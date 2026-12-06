@@ -47,7 +47,7 @@ export function PipelineBoard({ prospects }: { prospects: Prospect[] }) {
   return (
     <>
       <header className="page-heading">
-        <div><h1>Sales Pipeline</h1><p>Companies grouped by sales stage. Open a company to update its stage.</p></div>
+        <div><h1>Follow-up Pipeline</h1><p>Companies grouped by follow-up stage. Open a company to update its stage.</p></div>
         <button className="button button-primary" type="button" disabled={exporting} onClick={() => void exportCsv()}>
           {exporting ? 'Exporting…' : 'Export CSV'}
         </button>
