@@ -19,7 +19,7 @@ def connection_with_counts(personal, total):
 
 
 def test_usage_reservation_is_serialized_and_saved():
-    connection = connection_with_counts(2, 9)
+    connection = connection_with_counts(4, 9)
     reserve_on_connection(connection, 123, "search")
     calls = connection.execute.call_args_list
     assert "pg_advisory_xact_lock" in str(calls[0].args[0])
@@ -27,7 +27,7 @@ def test_usage_reservation_is_serialized_and_saved():
     assert calls[-1].args[1] == {"user_id": 123, "category": "search"}
 
 
-@pytest.mark.parametrize("personal,total", [(3, 3), (0, 10)])
+@pytest.mark.parametrize("personal,total", [(5, 5), (0, 10)])
 def test_limits_reject_without_recording(personal, total):
     connection = connection_with_counts(personal, total)
     with pytest.raises(HTTPException) as error:

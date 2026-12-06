@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .database import create_database_engine
 
-USER_DAILY_LIMIT = 3
+USER_DAILY_LIMIT = 5
 GLOBAL_DAILY_LIMIT = 10
 LOCKS = {"search": 734922, "gemini": 734923}
 
