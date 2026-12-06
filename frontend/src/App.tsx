@@ -77,7 +77,7 @@ function App() {
         <div className="topbar">
           <span className="demo-label">
             <span aria-hidden="true" />
-            {location.pathname === '/discover' || location.pathname.startsWith('/demo-prospects/') ? 'Demo and web search' : 'Database data'}
+            {location.pathname === '/discover' ? 'Web search' : 'Database data'}
           </span>
         </div>
         <div className="page-content">
@@ -100,7 +100,7 @@ function App() {
           {load.status === 'ready' && (
             <Routes>
               <Route path="/dashboard" element={<Dashboard prospects={load.rows} />} />
-              <Route path="/discover" element={<Discover prospects={load.demoRows} />} />
+              <Route path="/discover" element={<Discover />} />
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
               <Route path="/pipeline" element={<PipelineBoard prospects={load.rows} />} />
               <Route path="/batch-search" element={<BatchSearch />} />

@@ -1,15 +1,14 @@
 import { ArrowUpRight, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { fetchDiscoveryJob, submitDiscoveryJob } from '../api'
 import type { DiscoveryJob } from '../api'
 import { ProspectTable } from '../ProspectTable'
 import { markets } from '../prospects'
-import type { Prospect } from '../prospects'
 import { ExtractedCompanies } from './ExtractedCompanies'
 
-export function Discover({ prospects }: { prospects: Prospect[] }) {
+export function Discover() {
   const [params, setParams] = useSearchParams()
   const jobId = params.get('job')
   const liveSearchEnabled = import.meta.env.VITE_LIVE_SEARCH === '1'
@@ -57,11 +56,8 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
     const values = new FormData(event.currentTarget)
     const keyword = String(values.get('keyword') ?? '').trim()
     const market = String(values.get('market') ?? '')
-    const selectedSource = values.get('source')
-    const source =
-      liveSearchEnabled && selectedSource === 'direct'
-        ? 'direct'
-        : 'demo'
+    if (!liveSearchEnabled) return
+    const source = 'direct'
     const request = new AbortController()
     submission.current = request
     setSubmitting(true)
@@ -84,7 +80,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
 
   const currentJob = jobId && job?.id === jobId ? job : null
   const error = pollError?.id === jobId ? pollError.message : currentJob?.error
-  const rows = jobId ? currentJob?.results : prospects
+  const rows = jobId ? currentJob?.results : null
   const sources = currentJob?.sources
   const pending = jobId && !error && !rows && !sources
   const waitingLabel = currentJob?.status === 'running' ? 'Searching in the background…' : 'Search submitted. Waiting for results…'
@@ -92,7 +88,7 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
   return (
     <>
       <header className="page-heading">
-        <div><h1>Discover</h1><p>{liveSearchEnabled ? 'Search the web for companies worldwide or explore the demo dataset. Check company locations and sources before saving.' : 'Find companies by market, name, or industry in the demo dataset.'}</p></div>
+        <div><h1>Discover</h1><p>Search the web for companies worldwide. Check company locations and sources before saving.</p></div>
       </header>
       <form className="panel search-form" onSubmit={(event) => void search(event)}>
         <label>Company or industry
@@ -104,27 +100,21 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
             {markets.map((market) => <option key={market}>{market}</option>)}
           </select>
         </label>
-        {liveSearchEnabled && (
-          <label>Source
-            <select key={jobId} name="source" defaultValue={params.get('source') === 'demo' ? 'demo' : 'direct'}>
-              <option value="direct">Web search (Tavily)</option>
-              <option value="demo">Demo companies</option>
-            </select>
-          </label>
-        )}
-        <button className="button button-primary disabled:opacity-65" type="submit" disabled={submitting}>
+        <button className="button button-primary disabled:opacity-65" type="submit" disabled={submitting || !liveSearchEnabled}>
           <Search size={16} aria-hidden="true" /> {submitting ? 'Submitting…' : 'Search'}
         </button>
       </form>
+      {!liveSearchEnabled && <p className="panel empty-state mb-4" role="status">Web search is currently unavailable.</p>}
       {submitError && <p className="panel empty-state mb-4" role="alert">{submitError}</p>}
       <section className="panel" aria-labelledby="results-heading">
         <div className="panel-heading">
           <div>
-            <h2 id="results-heading">{sources ? 'Web sources' : jobId ? 'Search results' : 'Demo companies'}</h2>
+            <h2 id="results-heading">{sources ? 'Web sources' : 'Search results'}</h2>
             {rows && <p role="status">{rows.length} {rows.length === 1 ? 'company' : 'companies'}</p>}
             {sources && <p role="status">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</p>}
           </div>
         </div>
+        {!jobId && <p className="empty-state">Enter a company or industry and choose a market to start. <Link className="text-link" to="/search-history">View search history</Link></p>}
         {pending && <p className="empty-state" role="status">{waitingLabel}</p>}
         {error && <p className="empty-state" role="alert">{error}</p>}
         {rows && <ProspectTable rows={rows} detailBase="/demo-prospects" />}

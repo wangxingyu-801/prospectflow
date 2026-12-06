@@ -7,14 +7,14 @@ type SubmittedJob = { id: string; keyword: string }
 export function BatchSearch() {
   const [keywords, setKeywords] = useState('')
   const [market, setMarket] = useState('Sweden')
-  const [source, setSource] = useState<'demo' | 'direct'>('demo')
+  const liveSearchEnabled = import.meta.env.VITE_LIVE_SEARCH === '1'
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState<SubmittedJob[]>([])
   const [message, setMessage] = useState('')
   const active = useRef(false)
 
   async function submitBatch() {
-    if (active.current) return
+    if (active.current || !liveSearchEnabled) return
     const words = keywords.split('\n').map((word) => word.trim()).filter(Boolean)
     if (words.length === 0 || words.length > 5) {
       setMessage('Enter between 1 and 5 keywords, one per line.')
@@ -33,7 +33,7 @@ export function BatchSearch() {
           const response = await fetch('/api/discovery/jobs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ keyword, market, source }),
+            body: JSON.stringify({ keyword, market, source: 'direct' }),
           })
           if (response.status === 429) {
             const body = await response.json().catch(() => ({}))
@@ -68,24 +68,9 @@ export function BatchSearch() {
         </select>
         <label htmlFor="batch-keywords">Keywords — one per line, up to 5</label>
         <textarea id="batch-keywords" rows={6} value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder={'workflow\nfintech\nsales'} disabled={submitting} />
-        <label htmlFor="batch-source">Source</label>
-
-<select
-  id="batch-source"
-  value={source}
-  onChange={(event) => setSource(event.target.value as 'demo' | 'direct')}
-  disabled={submitting}
->
-  <option value="demo">Demo companies</option>
-  <option value="direct">Web search (Tavily)</option>
-</select>
-
-<p>
-  {source === 'direct'
-    ? 'Each keyword creates a Tavily search and uses your Tavily quota.'
-    : 'Demo searches do not use Tavily or Gemini.'}
-</p>
-        <button className="button button-primary" type="button" disabled={submitting} onClick={() => void submitBatch()}>
+        <p>Each keyword creates a web search and counts toward your daily search limit.</p>
+        {!liveSearchEnabled && <p role="status">Web search is currently unavailable.</p>}
+        <button className="button button-primary" type="button" disabled={submitting || !liveSearchEnabled} onClick={() => void submitBatch()}>
           {submitting ? 'Submitting…' : 'Submit batch'}
         </button>
         {message && <p role="status">{message}</p>}

@@ -36,7 +36,7 @@ export function SearchHistory() {
         const records: SearchRecord[] = await response.json()
 
         if (!controller.signal.aborted) {
-          setLoad({ status: 'ready', records })
+          setLoad({ status: 'ready', records: records.filter(record => record.source !== 'demo') })
         }
       } catch {
         if (!controller.signal.aborted) {

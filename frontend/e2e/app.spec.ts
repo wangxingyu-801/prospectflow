@@ -118,14 +118,27 @@ test('prospect list opens a company detail page', async ({ page }) => {
 })
 
 
-test('batch search submits a demo keyword', async ({ page }) => {
+test('discover submits a real web search without a source selector', async ({ page }) => {
+  await page.goto('/discover')
+  await expect(page.getByText('Demo companies')).toHaveCount(0)
+  await expect(page.getByLabel('Source')).toHaveCount(0)
+  await page.getByLabel('Company or industry').fill('fintech')
+  await page.getByLabel('Market').selectOption({ label: 'China' })
+  const request = page.waitForRequest(request => request.url().endsWith('/api/discovery/jobs') && request.method() === 'POST')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  expect((await request).postDataJSON()).toMatchObject({ source: 'direct', keyword: 'fintech', market: 'China' })
+})
+
+test('batch search submits a real search keyword', async ({ page }) => {
   await page.goto('/batch-search')
 
   await page
     .getByLabel('Keywords — one per line, up to 5')
     .fill('workflow')
 
+  const request = page.waitForRequest(request => request.url().endsWith('/api/discovery/jobs') && request.method() === 'POST')
   await page.getByRole('button', { name: 'Submit batch' }).click()
+  expect((await request).postDataJSON().source).toBe('direct')
 
   await expect(
     page.getByText('1 search task(s) submitted.', { exact: false }),
