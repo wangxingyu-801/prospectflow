@@ -8,12 +8,12 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request as URLRequest, urlopen
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from .auth import get_engine, hash_password, hash_token, normalize_email
+from .auth import current_user, get_engine, hash_password, hash_token, normalize_email
 
 router = APIRouter(prefix='/api/auth', tags=['authentication'])
 GENERIC_MESSAGE = 'If the address is eligible, an email will be sent.'
@@ -49,10 +49,14 @@ class FinishRequest(BaseModel):
 
 
 def send_email(recipient, link, key, sender, purpose):
-    subject = 'Verify your email' if purpose == 'register' else 'Reset your password'
-    message = (f'{subject} for Nordic Prospect AI. Open this link to continue:\n\n'
-               f'{link}\n\nThis link expires in 30 minutes and can be used once. '
-               'If you did not request it, ignore this email.')
+    if purpose == 'preflight':
+        subject = 'Nordic Prospect AI delivery test'
+        message = 'This test email was sent by your Nordic Prospect AI server.'
+    else:
+        subject = 'Verify your email' if purpose == 'register' else 'Reset your password'
+        message = (f'{subject} for Nordic Prospect AI. Open this link to continue:\n\n'
+                   f'{link}\n\nThis link expires in 30 minutes and can be used once. '
+                   'If you did not request it, ignore this email.')
     body = json.dumps({'sender': {'name': 'Nordic Prospect AI', 'email': sender},
                        'to': [{'email': recipient}], 'subject': subject,
                        'textContent': message}).encode('utf-8')
@@ -68,7 +72,42 @@ def send_email(recipient, link, key, sender, purpose):
 
 @router.get('/email/status')
 def email_status():
-    return {'enabled': enabled()}
+    return {'enabled': enabled(), 'preflight': bool(os.environ.get('EMAIL_PREFLIGHT_USER_ID')) and not enabled()}
+
+
+def reserve_email_request(conn, email):
+    email_hash = hashlib.sha256(email.encode()).hexdigest()
+    conn.execute(text('SELECT pg_advisory_xact_lock(734924)'))
+    counts = conn.execute(text("""
+        SELECT COUNT(*) FILTER (WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours') AS total,
+               COUNT(*) FILTER (WHERE email_hash = :email_hash AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour') AS personal
+        FROM auth_email_requests
+        WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
+    """), {'email_hash': email_hash}).mappings().one()
+    if counts['total'] >= 50 or counts['personal'] >= 3:
+        raise HTTPException(429, 'Too many email requests. Please try again later.')
+    conn.execute(text('INSERT INTO auth_email_requests (email_hash) VALUES (:email_hash)'), {'email_hash': email_hash})
+
+
+@router.post('/email/test-delivery')
+def test_delivery(user: dict = Depends(current_user)):
+    allowed_user = os.environ.get('EMAIL_PREFLIGHT_USER_ID', '').strip()
+    if enabled() or not allowed_user or str(user['id']) != allowed_user:
+        raise HTTPException(404, 'Not found.')
+    _, key, sender = configuration()
+    email = normalize_email(user['email'])
+    if email != normalize_email(sender):
+        raise HTTPException(403, 'The account email must match the verified sender.')
+    engine = get_engine()
+    try:
+        with engine.begin() as conn:
+            reserve_email_request(conn, email)
+    except SQLAlchemyError as error:
+        raise HTTPException(503, 'Email delivery test is unavailable.') from error
+    finally:
+        engine.dispose()
+    send_email(email, '', key, sender, 'preflight')
+    return {'message': 'Test email accepted. Check your inbox and spam folder.'}
 
 
 def request_link(email, purpose):
@@ -77,21 +116,11 @@ def request_link(email, purpose):
     origin, key, sender = configuration()
     email = normalize_email(email)
     token = secrets.token_urlsafe(32)
-    email_hash = hashlib.sha256(email.encode()).hexdigest()
     engine = get_engine()
     should_send = False
     try:
         with engine.begin() as conn:
-            conn.execute(text('SELECT pg_advisory_xact_lock(734924)'))
-            counts = conn.execute(text("""
-                SELECT COUNT(*) FILTER (WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours') AS total,
-                       COUNT(*) FILTER (WHERE email_hash = :email_hash AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour') AS personal
-                FROM auth_email_requests
-                WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
-            """), {'email_hash': email_hash}).mappings().one()
-            if counts['total'] >= 50 or counts['personal'] >= 3:
-                raise HTTPException(429, 'Too many email requests. Please try again later.')
-            conn.execute(text('INSERT INTO auth_email_requests (email_hash) VALUES (:email_hash)'), {'email_hash': email_hash})
+            reserve_email_request(conn, email)
             user = conn.execute(text('SELECT id FROM users WHERE email = :email'), {'email': email}).mappings().first()
             if (purpose == 'register' and not user) or (purpose == 'reset' and user):
                 conn.execute(text("""

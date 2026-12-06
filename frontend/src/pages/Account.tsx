@@ -10,6 +10,7 @@ export function Account() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [emailEnabled, setEmailEnabled] = useState(false)
+  const [preflight, setPreflight] = useState(false)
   const [link, setLink] = useState<{ mode: LinkMode; token: string } | null>(null)
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function Account() {
     const controller = new AbortController()
     fetch('/api/auth/email/status', { signal: controller.signal })
       .then(async response => response.ok ? response.json() : { enabled: false })
-      .then(data => { if (!controller.signal.aborted) setEmailEnabled(data.enabled === true) })
+      .then(data => { if (!controller.signal.aborted) { setEmailEnabled(data.enabled === true); setPreflight(data.preflight === true) } })
       .catch(() => {})
     fetch('/api/auth/me', { signal: controller.signal })
       .then(async response => { if (response.ok && !controller.signal.aborted) setUser(await response.json()) })
@@ -41,7 +42,7 @@ export function Account() {
     return data
   }
 
-  async function run(action: 'register' | 'login' | 'reset' | 'complete' | 'logout') {
+  async function run(action: 'register' | 'login' | 'reset' | 'complete' | 'logout' | 'test') {
     if (busy) return
     setBusy(true)
     setMessage('')
@@ -50,6 +51,9 @@ export function Account() {
         await post('/api/auth/logout')
         setUser(null)
         setMessage('Logged out.')
+      } else if (action === 'test') {
+        const result = await post('/api/auth/email/test-delivery')
+        setMessage(result.message)
       } else if (action === 'complete' && link) {
         const result = await post('/api/auth/email/complete', { token: link.token, password })
         setLink(null)
@@ -84,6 +88,7 @@ export function Account() {
         ) : user ? (
           <>
             <h2>Signed in</h2><p>{user.email}</p>
+            {preflight && <button className="button" type="button" disabled={busy} onClick={() => void run('test')}>Send test email</button>}
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('logout')}>Log out</button>
           </>
         ) : (
