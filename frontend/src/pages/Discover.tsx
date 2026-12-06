@@ -76,8 +76,8 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
         setPollError(null)
         setParams({ job: queued.id, keyword, market, source })
       }
-    } catch {
-      if (!request.signal.aborted) setSubmitError('Could not submit the search. Please try again.')
+    } catch (reason) {
+      if (!request.signal.aborted) setSubmitError(reason instanceof Error ? reason.message : 'Could not submit the search. Please try again.')
     } finally {
       submission.current = null
       if (!request.signal.aborted) setSubmitting(false)

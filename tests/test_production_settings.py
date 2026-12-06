@@ -10,6 +10,7 @@ from backend.main import app
 
 def test_registration_is_disabled_in_production(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("PUBLIC_REGISTRATION_ENABLED", raising=False)
     monkeypatch.setenv("PUBLIC_ORIGIN", "https://example.com")
     with TestClient(app) as client:
         response = client.post(
@@ -19,6 +20,19 @@ def test_registration_is_disabled_in_production(monkeypatch):
         )
     assert response.status_code == 403
     assert response.json()["detail"] == "Public registration is disabled."
+
+
+def test_registration_can_be_explicitly_enabled(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PUBLIC_REGISTRATION_ENABLED", "1")
+    engine = MagicMock()
+    connection = engine.begin.return_value.__enter__.return_value
+    connection.execute.return_value.mappings.return_value.one.return_value = {
+        "id": 123, "email": "test@example.com",
+    }
+    with patch.object(auth, "get_engine", return_value=engine):
+        result = auth.register(auth.Credentials(email="test@example.com", password="test-password-123"))
+    assert result["id"] == 123
 
 
 @pytest.mark.parametrize(

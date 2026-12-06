@@ -59,6 +59,7 @@ async def check_production_origin(request: Request, call_next):
 
 from .auth import router as auth_router
 from .auth import current_user
+from .usage_limits import reserve
 
 app.include_router(auth_router)
 from .email_drafts import router as email_drafts_router
@@ -89,8 +90,9 @@ def list_prospects(
     ]
 
 
-@app.post("/api/discovery/activepieces", dependencies=[Depends(current_user)])
-def discover_with_activepieces(query: DiscoveryQuery) -> DiscoveryResults:
+@app.post("/api/discovery/activepieces")
+def discover_with_activepieces(query: DiscoveryQuery, user: dict = Depends(current_user)) -> DiscoveryResults:
+    reserve(user["id"], "search")
     try:
         response = request_discovery(query.market, query.keyword.strip())
         return DiscoveryResults.model_validate(response)
@@ -112,7 +114,7 @@ def process_discovery_job(job_id: UUID, query: DiscoveryJobRequest) -> None:
             job_store.update(job_id, status="succeeded", sources=sources)
             return
         if query.source == "webhook_test":
-            results = discover_with_activepieces(query).results
+            results = DiscoveryResults.model_validate(request_discovery(query.market, query.keyword.strip())).results
         else:
             results = list_prospects(query.market, query.keyword)
         job_store.update(job_id, status="succeeded", results=results)
@@ -173,6 +175,7 @@ def extract_job_companies(
         raise HTTPException(404, "Search job not found.")
     if job.status != "succeeded" or job.sources is None:
         raise HTTPException(400, "A completed web search with sources is required.")
+    reserve(user["id"], "gemini")
     try:
         return extract_companies(job.sources)
     except ExtractionError as error:

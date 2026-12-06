@@ -35,12 +35,17 @@ export function BatchSearch() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ keyword, market, source }),
           })
+          if (response.status === 429) {
+            const body = await response.json().catch(() => ({}))
+            throw new Error(typeof body.detail === 'string' ? body.detail : 'Daily search limit reached.')
+          }
           if (!response.ok) throw new Error('Submission failed')
           const job: { id: string } = await response.json()
           completed.push({ id: job.id, keyword })
           setSubmitted([...completed])
-        } catch {
-          setMessage(`Could not confirm submission of "${keyword}". ${completed.length} task(s) confirmed. Check Search History before trying again.`)
+        } catch (reason) {
+          const detail = reason instanceof Error ? reason.message : 'Submission failed.'
+          setMessage(`${detail} ${completed.length} task(s) confirmed. Check Search History before trying again.`)
           return
         }
       }

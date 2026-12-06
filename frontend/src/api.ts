@@ -33,6 +33,10 @@ export async function submitDiscoveryJob(
     body: JSON.stringify(filters),
     signal,
   })
+  if (response.status === 429) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(typeof body.detail === 'string' ? body.detail : 'Daily search limit reached.')
+  }
   if (!response.ok) throw new Error(`Discovery submission failed with status ${response.status}`)
   return response.json()
 }

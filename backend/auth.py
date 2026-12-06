@@ -98,7 +98,7 @@ def hash_token(token: str) -> str:
 
 @router.post("/register", status_code=201)
 def register(credentials: Credentials):
-    if is_production():
+    if is_production() and os.environ.get("PUBLIC_REGISTRATION_ENABLED") != "1":
         raise HTTPException(status_code=403, detail="Public registration is disabled.")
 
     email = normalize_email(credentials.email)

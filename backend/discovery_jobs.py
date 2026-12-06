@@ -5,6 +5,7 @@ from sqlalchemy import text
 
 from .database import create_database_engine
 from .models import DiscoveryJob, DiscoveryJobRequest
+from .usage_limits import reserve_on_connection
 
 
 class TooManyJobs(Exception):
@@ -53,6 +54,9 @@ class DiscoveryJobStore:
 
                 if active_count >= 4:
                     raise TooManyJobs
+
+                if query.source != "demo":
+                    reserve_on_connection(connection, user_id, "search")
 
                 connection.execute(
                     text(

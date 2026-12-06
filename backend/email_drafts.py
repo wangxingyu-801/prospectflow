@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from .gemini_request import read_gemini_json
 from .database import create_database_engine
 from .auth import current_user
+from .usage_limits import reserve
 
 router = APIRouter()
 
@@ -127,6 +128,8 @@ def generate_company_draft(company_id: int, request: DraftGenerationRequest, use
         ) from error
     finally:
         engine.dispose()
+
+    reserve(user["id"], "gemini")
 
     instructions = (
         "Write a concise professional English B2B outreach email draft. "

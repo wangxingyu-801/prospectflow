@@ -1,5 +1,7 @@
 import os
 from uuid import uuid4
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,9 +11,37 @@ from sqlalchemy.engine import URL
 from backend.auth import current_user
 from backend.db_models import Base
 from backend.main import app
+from backend.usage_limits import reserve_on_connection
 
 
 TEST_DATABASE = "nordic_prospect_test"
+
+
+def test_daily_limit_is_atomic_across_concurrent_users(database_engine):
+    from fastapi import HTTPException
+
+    with database_engine.begin() as connection:
+        connection.execute(text("CREATE TABLE users (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY)"))
+        sql = (Path(__file__).parent.parent / "backend/create_api_usage.sql").read_text()
+        for statement in sql.split(";"):
+            if statement.strip():
+                connection.exec_driver_sql(statement)
+        users = [connection.execute(text("INSERT INTO users DEFAULT VALUES RETURNING id")).scalar_one() for _ in range(12)]
+
+    def submit(user_id):
+        try:
+            with database_engine.begin() as connection:
+                reserve_on_connection(connection, user_id, "search")
+            return True
+        except HTTPException as error:
+            assert error.status_code == 429
+            return False
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        outcomes = list(pool.map(submit, users))
+    assert sum(outcomes) == 10
+    with database_engine.connect() as connection:
+        assert connection.execute(text("SELECT COUNT(*) FROM api_usage WHERE category = 'search'")).scalar_one() == 10
 
 
 @pytest.fixture
@@ -28,7 +58,7 @@ def database_engine():
         username="nordic_admin",
         password=password,
         host="127.0.0.1",
-        port=5433,
+        port=int(os.environ.get("TEST_DATABASE_PORT", "5433")),
         database=TEST_DATABASE,
     )
 

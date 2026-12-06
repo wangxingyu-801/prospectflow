@@ -15,6 +15,7 @@ services:
       - ./backend/add_search_results.sql:/docker-entrypoint-initdb.d/06_search_results.sql:ro
       - ./backend/add_user_ownership.sql:/docker-entrypoint-initdb.d/07_user_ownership.sql:ro
       - ./backend/company_domain_per_user.sql:/docker-entrypoint-initdb.d/08_company_domain.sql:ro
+      - ./backend/create_api_usage.sql:/docker-entrypoint-initdb.d/09_api_usage.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nordic_admin -d nordic_prospect"]
       interval: 5s
