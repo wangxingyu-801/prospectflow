@@ -1,6 +1,6 @@
 import { Compass, LayoutDashboard, Orbit, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import { fetchDatabaseProspects, fetchProspects, SignInRequiredError } from './api'
 import { Dashboard } from './pages/Dashboard'
 import { Discover } from './pages/Discover'
@@ -11,6 +11,7 @@ import { SearchHistory } from './pages/SearchHistory'
 import { PipelineBoard } from './pages/PipelineBoard'
 import { BatchSearch } from './pages/BatchSearch'
 import { Account } from './pages/Account'
+import { Landing } from './pages/Landing'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -32,6 +33,7 @@ function App() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    if (location.pathname === '/' || location.pathname === '/account') return
     setLoad({ status: 'loading' })
     const request = new AbortController()
     Promise.all([
@@ -54,6 +56,8 @@ function App() {
     setLoad({ status: 'loading' })
     setAttempt((previous) => previous + 1)
   }
+
+  if (location.pathname === '/') return <Landing />
 
   return (
     <div className="workspace">
@@ -95,7 +99,6 @@ function App() {
           )}
           {load.status === 'ready' && (
             <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard prospects={load.rows} />} />
               <Route path="/discover" element={<Discover prospects={load.demoRows} />} />
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
