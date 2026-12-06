@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }) => {
             follow_up: false,
             description: 'A test company.',
             fit_reason: 'A test rationale.',
+            source_url: 'https://example.com/source',
           },
         ],
       })
@@ -107,6 +108,10 @@ test('failed login stays on the account page', async ({ page }) => {
 test('prospect list opens a company detail page', async ({ page }) => {
   await page.goto('/prospects')
 
+  await expect(page.getByRole('columnheader', { name: 'Industry' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Follow-up' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View source' })).toHaveAttribute('href', 'https://example.com/source')
+
   await page
     .getByRole('link', { name: /Test Nordic Company/ })
     .click()
@@ -136,22 +141,14 @@ test('discover submits a real web search without a source selector', async ({ pa
   expect((await request).postDataJSON()).toMatchObject({ source: 'direct', keyword: 'fintech', market: 'China' })
 })
 
-test('batch search submits a real search keyword', async ({ page }) => {
+test('old batch search link opens discover', async ({ page }) => {
   await page.goto('/batch-search')
+  await expect(page).toHaveURL(/\/discover$/)
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible()
+})
 
-  await page
-    .getByLabel('Keywords — one per line, up to 5')
-    .fill('workflow')
-
-  const request = page.waitForRequest(request => request.url().endsWith('/api/discovery/jobs') && request.method() === 'POST')
-  await page.getByRole('button', { name: 'Submit batch' }).click()
-  expect((await request).postDataJSON().source).toBe('direct')
-
-  await expect(
-    page.getByText('1 search task(s) submitted.', { exact: false }),
-  ).toBeVisible()
-
-  await expect(
-    page.getByRole('link', { name: 'Open Search History' }),
-  ).toBeVisible()
+test('old database companies link opens prospects', async ({ page }) => {
+  await page.goto('/database-companies')
+  await expect(page).toHaveURL(/\/prospects$/)
+  await expect(page.getByRole('heading', { name: 'Prospects' })).toBeVisible()
 })

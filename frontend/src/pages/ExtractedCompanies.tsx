@@ -62,7 +62,7 @@ function CandidateForm({ candidate, market }: { candidate: Candidate; market: st
       if (response.status === 422) throw new Error('Please check the company name and website domain.')
       if (!response.ok) throw new Error('Could not save this company.')
       setSaved(true)
-      setStatus('Saved. Open or refresh Database Companies to see it.')
+      setStatus('Saved. Open or refresh Prospects to see it.')
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : 'Could not save this company.')
     } finally {

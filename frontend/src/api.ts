@@ -61,6 +61,7 @@ type DatabaseCompany = {
   follow_up: boolean | null
   description: string | null
   fit_reason: string | null
+  source_url: string | null
 }
 
 export async function fetchDatabaseProspects(
@@ -86,5 +87,6 @@ export async function fetchDatabaseProspects(
     followUp: company.follow_up,
     description: company.description ?? 'Not set',
     fitReason: company.fit_reason ?? 'Not set',
+    sourceUrl: company.source_url,
   }))
 }

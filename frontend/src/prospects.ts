@@ -12,4 +12,5 @@ export interface Prospect {
   followUp: boolean | null
   description: string
   fitReason: string
+  sourceUrl?: string | null
 }

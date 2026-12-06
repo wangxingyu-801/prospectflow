@@ -51,7 +51,7 @@ export function ProspectList({ prospects }: { prospects: Prospect[] }) {
           {(market || stage || followUp) && <Link className="text-link clear-filters" to="/prospects">Clear filters</Link>}
         </div>
         <p className="results-count" role="status">Showing {rows.length} of {prospects.length} companies</p>
-        <ProspectTable rows={rows} returnSearch={filters.toString()} />
+        <ProspectTable rows={rows} returnSearch={filters.toString()} showCompanyDetails />
       </section>
     </>
   )
@@ -126,6 +126,7 @@ export function ProspectDetail({ prospects, backTo = '/prospects', onUpdated }: 
         <dl>
         <div><dt>Domain</dt><dd>{company.domain}</dd></div>
         <div><dt>Market</dt><dd>{company.market}</dd></div>
+        <div><dt>Source</dt><dd>{company.sourceUrl ? <a className="text-link" href={company.sourceUrl} target="_blank" rel="noreferrer">View source</a> : 'Not set'}</dd></div>
                 <div><dt>Fit score</dt><dd>{company.score === null ? 'Not set' : `${company.score} / 100`}</dd></div>
        <div>
          <dt>Follow-up</dt>
