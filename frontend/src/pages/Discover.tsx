@@ -108,9 +108,9 @@ export function Discover({ prospects }: { prospects: Prospect[] }) {
         </label>
         {liveSearchEnabled && (
           <label>Source
-            <select key={jobId} name="source" defaultValue={params.get('source') ?? 'live'}>
-              <option value="live">Web search</option>
+            <select key={jobId} name="source" defaultValue={params.get('source') ?? 'direct'}>
               <option value="direct">Direct Tavily</option>
+              <option value="live">Web search (Activepieces, requires setup)</option>
               <option value="demo">Demo companies</option>
             </select>
           </label>
