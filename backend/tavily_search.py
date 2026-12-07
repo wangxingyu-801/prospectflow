@@ -27,7 +27,7 @@ def search_companies(market: str | None, keyword: str) -> list[SearchSource]:
                 response = client.search(
                     query=query,
                     search_depth="basic",
-                    max_results=5,
+                    max_results=10,
                     timeout=30,
                 )
                 break

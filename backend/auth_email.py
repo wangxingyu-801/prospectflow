@@ -46,6 +46,7 @@ class EmailRequest(BaseModel):
 class FinishRequest(BaseModel):
     token: str = Field(min_length=32, max_length=128)
     password: str = Field(min_length=10, max_length=128)
+    email: str | None = Field(default=None, min_length=3, max_length=254)
 
 
 def send_email(recipient, link, key, sender, purpose):
@@ -168,6 +169,8 @@ def complete_email(data: FinishRequest):
             """), {'hash': hash_token(data.token)}).mappings().first()
             if not row:
                 raise HTTPException(400, 'This link is invalid or expired.')
+            if data.email is not None and normalize_email(data.email) != row['email']:
+                raise HTTPException(400, 'Please enter the email address that received this link.')
             password_hash = hash_password(data.password)
             if row['purpose'] == 'register':
                 conn.execute(text("""

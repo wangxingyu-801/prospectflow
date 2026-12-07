@@ -59,7 +59,7 @@ export function Account() {
       // Password managers can fill fields without updating React state in some browsers.
       const currentEmail = emailInput.current?.value ?? email
       const currentPassword = passwordInput.current?.value ?? password
-      if (['login', 'register', 'reset'].includes(action) && !currentEmail.trim()) {
+      if (['login', 'register', 'reset', 'complete'].includes(action) && !currentEmail.trim()) {
         throw new Error('Please enter your email address.')
       }
       if ((action === 'login' || action === 'complete' || (action === 'register' && !emailEnabled)) && currentPassword.length < 10) {
@@ -73,7 +73,7 @@ export function Account() {
         const result = await post('/api/auth/email/test-delivery')
         setMessage(result.message)
       } else if (action === 'complete' && link) {
-        const result = await post('/api/auth/email/complete', { token: link.token, password: currentPassword })
+        const result = await post('/api/auth/email/complete', { token: link.token, email: currentEmail, password: currentPassword })
         setLink(null)
         setUser(null)
         setMessage(result.message)
@@ -96,13 +96,15 @@ export function Account() {
       <header className="page-heading"><div><h1>Account</h1><p>Register and log in to your workspace.</p></div></header>
       <section className="panel company-detail batch-search-form account-form">
         {link ? (
-          <>
+          <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run('complete') }}>
             <h2>{link.mode === 'register' ? 'Verify email and create password' : 'Reset your password'}</h2>
             <p>Choose a password to finish. This link can be used once.</p>
+            <label htmlFor="verification-email">Email address that received the link</label>
+            <input ref={emailInput} id="verification-email" name="username" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} />
             <label htmlFor="new-password">New password — at least 10 characters</label>
-            <input ref={passwordInput} id="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
-            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('complete')}>Save password</button>
-          </>
+            <input ref={passwordInput} id="new-password" name="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
+            <button className="button button-primary" type="submit" disabled={busy}>Save password</button>
+          </form>
         ) : user ? (
           <>
             <h2>Signed in</h2><p>{user.email}</p>
@@ -110,16 +112,16 @@ export function Account() {
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('logout')}>Log out</button>
           </>
         ) : (
-          <>
+          <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run('login') }}>
             <label htmlFor="account-email">Email</label>
-            <input ref={emailInput} id="account-email" type="email" autoComplete="email" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
+            <input ref={emailInput} id="account-email" name="username" type="email" autoComplete="username" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
             <label htmlFor="account-password">Password — at least 10 characters</label>
-            <input ref={passwordInput} id="account-password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
+            <input ref={passwordInput} id="account-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
             {emailEnabled && <p>To sign up, enter your email. We’ll send you a link to verify your email and set your password.</p>}
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('register')}>Sign up</button>
-            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('login')}>Log in</button>
+            <button className="button button-primary" type="submit" disabled={busy}>Log in</button>
             {emailEnabled && <button className="button" type="button" disabled={busy} onClick={() => void run('reset')}>Forgot password?</button>}
-          </>
+          </form>
         )}
         {message && <p role="status">{message}</p>}
       </section>
