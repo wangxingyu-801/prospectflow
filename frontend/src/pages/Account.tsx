@@ -16,6 +16,8 @@ export function Account() {
   const [emailEnabled, setEmailEnabled] = useState(false)
   const [preflight, setPreflight] = useState(false)
   const [link, setLink] = useState<{ mode: LinkMode; token: string } | null>(null)
+  const [signup, setSignup] = useState(false)
+  const [pendingRegistration, setPendingRegistration] = useState(false)
 
   useEffect(() => {
     const fragment = new URLSearchParams(window.location.hash.slice(1))
@@ -35,7 +37,7 @@ export function Account() {
           if (!response.ok) throw new Error('This link is invalid or expired. Please request a new link.')
           return response.json()
         })
-        .then(data => { if (!controller.signal.aborted) setEmail(data.email) })
+        .then(data => { if (!controller.signal.aborted) { setEmail(data.email); setPendingRegistration(data.pending_registration === true) } })
         .catch(() => { if (!controller.signal.aborted) setMessage('Could not load this link. Please request a new one.') })
     }
     fetch('/api/auth/email/status', { signal: controller.signal })
@@ -63,7 +65,7 @@ export function Account() {
     return data
   }
 
-  async function run(action: 'register' | 'login' | 'reset' | 'complete' | 'logout' | 'test') {
+  async function run(action: 'register' | 'login' | 'reset' | 'complete' | 'verify' | 'logout' | 'test') {
     if (busy) return
     setBusy(true)
     setMessage('')
@@ -74,7 +76,7 @@ export function Account() {
       if (['login', 'register', 'reset', 'complete'].includes(action) && !currentEmail.trim()) {
         throw new Error('Please enter your email address.')
       }
-      if ((action === 'login' || action === 'complete' || (action === 'register' && !emailEnabled)) && currentPassword.length < 10) {
+      if ((action === 'login' || action === 'complete' || action === 'register') && currentPassword.length < 10) {
         throw new Error('Please enter a password of at least 10 characters.')
       }
       if (action === 'logout') {
@@ -84,13 +86,17 @@ export function Account() {
       } else if (action === 'test') {
         const result = await post('/api/auth/email/test-delivery')
         setMessage(result.message)
+      } else if (action === 'verify' && link) {
+        const result = await post('/api/auth/email/verify-registration', { token: link.token })
+        setLink(null)
+        setMessage(result.message)
       } else if (action === 'complete' && link) {
         const result = await post('/api/auth/email/complete', { token: link.token, email: currentEmail, password: currentPassword })
         setLink(null)
         setUser(null)
         setMessage(result.message)
       } else if (action === 'reset' || (action === 'register' && emailEnabled)) {
-        const result = await post(`/api/auth/email/${action}`, { email: currentEmail })
+        const result = await post(`/api/auth/email/${action}`, action === 'register' ? { email: currentEmail, password: currentPassword } : { email: currentEmail })
         setMessage(result.message)
       } else if (action === 'login' || action === 'register') {
         await post(`/api/auth/${action}`, { email: currentEmail, password: currentPassword })
@@ -108,14 +114,15 @@ export function Account() {
       <header className="page-heading"><div><h1>Account</h1><p>Register and log in to your workspace.</p></div></header>
       <section className="panel company-detail batch-search-form account-form">
         {link ? (
-          <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run('complete') }}>
-            <h2>{link.mode === 'register' ? 'Verify email and create password' : 'Reset your password'}</h2>
-            <p>Choose a password to finish. This link can be used once.</p>
+          <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run(pendingRegistration ? 'verify' : 'complete') }}>
+            <h2>{link.mode === 'register' ? (pendingRegistration ? 'Verify your email' : 'Verify email and create password') : 'Reset your password'}</h2>
+            <p>{pendingRegistration ? 'Confirm your email to activate the account and password you chose.' : 'Choose a password to finish. This link can be used once.'}</p>
             <label htmlFor="verification-email">Email</label>
             <input ref={emailInput} id="verification-email" name="username" type="email" autoComplete="username" value={email} readOnly />
-            <label htmlFor="new-password">New password — at least 10 characters</label>
+            {!pendingRegistration && <><label htmlFor="new-password">New password — at least 10 characters</label>
             <input ref={passwordInput} id="new-password" name="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
-            <button className="button button-primary" type="submit" disabled={busy || !email}>Save password</button>
+            </>}
+            <button className="button button-primary" type="submit" disabled={busy || !email}>{pendingRegistration ? 'Verify email' : 'Save password'}</button>
           </form>
         ) : user ? (
           <>
@@ -124,14 +131,14 @@ export function Account() {
             <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('logout')}>Log out</button>
           </>
         ) : (
-          <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run('login') }}>
+          <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run(signup ? 'register' : 'login') }}>
             <label htmlFor="account-email">Email</label>
             <input ref={emailInput} id="account-email" name="username" type="email" autoComplete="username" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
             <label htmlFor="account-password">Password — at least 10 characters</label>
-            <input ref={passwordInput} id="account-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
-            {emailEnabled && <p>To sign up, enter your email. We’ll send you a link to verify your email and set your password.</p>}
-            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('register')}>Sign up</button>
-            <button className="button button-primary" type="submit" disabled={busy}>Log in</button>
+            <input ref={passwordInput} id="account-password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
+            {signup && emailEnabled && <p>Choose a password now. We’ll email you a link to verify your account.</p>}
+            <button className="button button-primary" type="submit" disabled={busy}>{signup ? 'Sign up' : 'Log in'}</button>
+            <button className="button" type="button" onClick={() => { setSignup(!signup); setPassword(''); setMessage('') }}>{signup ? 'Already have an account? Log in' : 'Create an account'}</button>
             {emailEnabled && <button className="button" type="button" disabled={busy} onClick={() => void run('reset')}>Forgot password?</button>}
           </form>
         )}

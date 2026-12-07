@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS auth_email_tokens (
         OR (purpose IN ('verify', 'reset') AND user_id IS NOT NULL))
 );
 
+ALTER TABLE auth_email_tokens ADD COLUMN IF NOT EXISTS pending_password_hash TEXT;
+
 CREATE INDEX IF NOT EXISTS auth_email_tokens_expiry_idx
     ON auth_email_tokens (expires_at);
 

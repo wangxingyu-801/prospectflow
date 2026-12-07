@@ -243,15 +243,17 @@ def test_verified_registration_and_password_reset(database_engine, monkeypatch):
     sent = []
     monkeypatch.setattr(auth_email, 'send_email', lambda email, link, key, sender, purpose: sent.append((email, link, purpose)))
 
-    auth_email.request_registration(auth_email.EmailRequest(email='person@example.com'))
+    auth_email.request_registration(auth_email.RegistrationRequest(email='person@example.com', password='first-password-123'))
     assert len(sent) == 1
     registration_token = parse_qs(urlsplit(sent[-1][1]).fragment)['register'][0]
     with database_engine.connect() as conn:
         assert conn.execute(text('SELECT count(*) FROM users')).scalar_one() == 0
         assert conn.execute(text('SELECT token_hash FROM auth_email_tokens')).scalar_one() != registration_token
-    auth_email.complete_email(auth_email.FinishRequest(token=registration_token, password='first-password-123'))
     with pytest.raises(HTTPException):
-        auth_email.complete_email(auth_email.FinishRequest(token=registration_token, password='another-password-123'))
+        auth.login(auth.Credentials(email='person@example.com', password='first-password-123'), Response())
+    auth_email.verify_registration(auth_email.TokenRequest(token=registration_token))
+    with pytest.raises(HTTPException):
+        auth_email.verify_registration(auth_email.TokenRequest(token=registration_token))
     auth.login(auth.Credentials(email='person@example.com', password='first-password-123'), Response())
     with database_engine.connect() as conn:
         assert conn.execute(text('SELECT count(*) FROM user_sessions')).scalar_one() == 1

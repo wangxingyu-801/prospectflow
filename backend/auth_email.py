@@ -43,6 +43,10 @@ class EmailRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
 
 
+class RegistrationRequest(EmailRequest):
+    password: str = Field(min_length=10, max_length=128)
+
+
 class FinishRequest(BaseModel):
     token: str = Field(min_length=32, max_length=128)
     password: str = Field(min_length=10, max_length=128)
@@ -61,12 +65,12 @@ def email_link_info(data: TokenRequest):
     try:
         with engine.connect() as conn:
             row = conn.execute(text("""
-                SELECT email FROM auth_email_tokens
+                SELECT email, purpose, pending_password_hash FROM auth_email_tokens
                 WHERE token_hash = :hash AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
             """), {'hash': hash_token(data.token)}).mappings().first()
             if not row:
                 raise HTTPException(400, 'This link is invalid or expired.')
-            return {'email': row['email']}
+            return {'email': row['email'], 'pending_registration': row['purpose'] == 'register' and bool(row['pending_password_hash'])}
     except SQLAlchemyError as error:
         raise HTTPException(503, 'Email authentication is unavailable.') from error
     finally:
@@ -135,12 +139,13 @@ def test_delivery(user: dict = Depends(current_user)):
     return {'message': 'Test email accepted. Check your inbox and spam folder.'}
 
 
-def request_link(email, purpose):
+def request_link(email, purpose, password=None):
     if not enabled():
         raise HTTPException(404, 'Email authentication is unavailable.')
     origin, key, sender = configuration()
     email = normalize_email(email)
     token = secrets.token_urlsafe(32)
+    pending_password_hash = hash_password(password) if password is not None else None
     engine = get_engine()
     should_send = False
     try:
@@ -149,10 +154,10 @@ def request_link(email, purpose):
             user = conn.execute(text('SELECT id FROM users WHERE email = :email'), {'email': email}).mappings().first()
             if (purpose == 'register' and not user) or (purpose == 'reset' and user):
                 conn.execute(text("""
-                    INSERT INTO auth_email_tokens (token_hash, purpose, email, user_id, expires_at)
-                    VALUES (:token_hash, :purpose, :email, :user_id, CURRENT_TIMESTAMP + INTERVAL '30 minutes')
+                    INSERT INTO auth_email_tokens (token_hash, purpose, email, user_id, expires_at, pending_password_hash)
+                    VALUES (:token_hash, :purpose, :email, :user_id, CURRENT_TIMESTAMP + INTERVAL '30 minutes', :pending_password_hash)
                 """), {'token_hash': hash_token(token), 'purpose': purpose, 'email': email,
-                       'user_id': user['id'] if user else None})
+                       'user_id': user['id'] if user else None, 'pending_password_hash': pending_password_hash})
                 should_send = True
         if should_send:
             try:
@@ -168,10 +173,41 @@ def request_link(email, purpose):
 
 
 @router.post('/email/register')
-def request_registration(data: EmailRequest):
+def request_registration(data: RegistrationRequest):
     if os.environ.get('PUBLIC_REGISTRATION_ENABLED') != '1':
         raise HTTPException(403, 'Public registration is disabled.')
-    return request_link(data.email, 'register')
+    return request_link(data.email, 'register', data.password)
+
+
+@router.post('/email/verify-registration')
+def verify_registration(data: TokenRequest):
+    if not enabled():
+        raise HTTPException(404, 'Email authentication is unavailable.')
+    engine = get_engine()
+    try:
+        with engine.begin() as conn:
+            row = conn.execute(text("""
+                SELECT email, pending_password_hash FROM auth_email_tokens
+                WHERE token_hash = :hash AND purpose = 'register' AND consumed_at IS NULL
+                  AND expires_at > CURRENT_TIMESTAMP FOR UPDATE
+            """), {'hash': hash_token(data.token)}).mappings().first()
+            if not row or not row['pending_password_hash']:
+                raise HTTPException(400, 'This link is invalid or expired.')
+            conn.execute(text("""
+                INSERT INTO users (email, password_hash, email_verified_at)
+                VALUES (:email, :password_hash, CURRENT_TIMESTAMP)
+            """), {'email': row['email'], 'password_hash': row['pending_password_hash']})
+            conn.execute(text("""
+                UPDATE auth_email_tokens SET consumed_at = CURRENT_TIMESTAMP, pending_password_hash = NULL
+                WHERE email = :email AND consumed_at IS NULL
+            """), {'email': row['email']})
+        return {'message': 'Email verified. You can now log in with the password you chose.'}
+    except IntegrityError as error:
+        raise HTTPException(400, 'This link is invalid or expired.') from error
+    except SQLAlchemyError as error:
+        raise HTTPException(503, 'Email authentication is unavailable.') from error
+    finally:
+        engine.dispose()
 
 
 @router.post('/email/reset')
