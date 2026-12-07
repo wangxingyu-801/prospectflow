@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-type Candidate = { name: string; description: string; source_url: string }
+type Candidate = { name: string; description: string; source_url: string; website?: string }
 
 export function ExtractedCompanies({ jobId, market }: { jobId: string; market: string }) {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
@@ -42,7 +42,7 @@ export function ExtractedCompanies({ jobId, market }: { jobId: string; market: s
 
 function CandidateForm({ candidate, market }: { candidate: Candidate; market: string }) {
   const [name, setName] = useState(candidate.name)
-  const [domain, setDomain] = useState('')
+  const [domain, setDomain] = useState(candidate.website ?? '')
   const [companyMarket, setCompanyMarket] = useState(market)
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
@@ -75,13 +75,13 @@ function CandidateForm({ candidate, market }: { candidate: Candidate; market: st
       <label>Company name<input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></label>
       <p>{candidate.description}</p>
       <p>Evidence: <a className="text-link break-all" href={candidate.source_url} target="_blank" rel="noreferrer">{candidate.source_url}</a></p>
-      <label>Verified company website domain
+      <label>Company website domain (verify before saving)
         <input required maxLength={255} value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="e.g. company.com" />
       </label>
       <label>Market (verify before saving)
         <input maxLength={100} value={companyMarket} onChange={(event) => setCompanyMarket(event.target.value)} placeholder="Optional" />
       </label>
-      <p>Enter the company’s own website after checking it. The evidence link may be a third-party article.</p>
+      <p>Check that the website belongs to the company. If no website was found, enter it manually. The evidence link may be a third-party article.</p>
       <button className="button button-primary" type="submit" disabled={saving || saved}>{saved ? 'Saved' : saving ? 'Saving…' : 'Save company'}</button>
       {status && <p role="status">{status}</p>}
     </form>
