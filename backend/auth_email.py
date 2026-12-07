@@ -49,6 +49,30 @@ class FinishRequest(BaseModel):
     email: str | None = Field(default=None, min_length=3, max_length=254)
 
 
+class TokenRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+
+
+@router.post('/email/link-info')
+def email_link_info(data: TokenRequest):
+    if not enabled():
+        raise HTTPException(404, 'Email authentication is unavailable.')
+    engine = get_engine()
+    try:
+        with engine.connect() as conn:
+            row = conn.execute(text("""
+                SELECT email FROM auth_email_tokens
+                WHERE token_hash = :hash AND consumed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+            """), {'hash': hash_token(data.token)}).mappings().first()
+            if not row:
+                raise HTTPException(400, 'This link is invalid or expired.')
+            return {'email': row['email']}
+    except SQLAlchemyError as error:
+        raise HTTPException(503, 'Email authentication is unavailable.') from error
+    finally:
+        engine.dispose()
+
+
 def send_email(recipient, link, key, sender, purpose):
     if purpose == 'preflight':
         subject = 'ProspectFlow delivery test'

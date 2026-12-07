@@ -26,6 +26,18 @@ export function Account() {
       window.history.replaceState(null, '', window.location.pathname + window.location.search)
     }
     const controller = new AbortController()
+    if (register || reset) {
+      fetch('/api/auth/email/link-info', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: register || reset }), signal: controller.signal,
+      })
+        .then(async response => {
+          if (!response.ok) throw new Error('This link is invalid or expired. Please request a new link.')
+          return response.json()
+        })
+        .then(data => { if (!controller.signal.aborted) setEmail(data.email) })
+        .catch(() => { if (!controller.signal.aborted) setMessage('Could not load this link. Please request a new one.') })
+    }
     fetch('/api/auth/email/status', { signal: controller.signal })
       .then(async response => response.ok ? response.json() : { enabled: false })
       .then(data => { if (!controller.signal.aborted) { setEmailEnabled(data.enabled === true); setPreflight(data.preflight === true) } })
@@ -99,11 +111,11 @@ export function Account() {
           <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run('complete') }}>
             <h2>{link.mode === 'register' ? 'Verify email and create password' : 'Reset your password'}</h2>
             <p>Choose a password to finish. This link can be used once.</p>
-            <label htmlFor="verification-email">Email address that received the link</label>
-            <input ref={emailInput} id="verification-email" name="username" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} />
+            <label htmlFor="verification-email">Email</label>
+            <input ref={emailInput} id="verification-email" name="username" type="email" autoComplete="username" value={email} readOnly />
             <label htmlFor="new-password">New password — at least 10 characters</label>
             <input ref={passwordInput} id="new-password" name="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
-            <button className="button button-primary" type="submit" disabled={busy}>Save password</button>
+            <button className="button button-primary" type="submit" disabled={busy || !email}>Save password</button>
           </form>
         ) : user ? (
           <>
