@@ -7,6 +7,7 @@ import type { Prospect } from '../prospects'
 import { EmailDrafts } from './EmailDrafts'
 import { SalesPipeline } from './SalesPipeline'
 import { ExportCsvButton } from './ExportCsvButton'
+import { ConnectMenu } from './ConnectMenu'
 
 export function ProspectList({ prospects }: { prospects: Prospect[] }) {
   const [filters, setFilters] = useSearchParams()
@@ -33,6 +34,7 @@ export function ProspectList({ prospects }: { prospects: Prospect[] }) {
         <div><h1>Prospects</h1><p>{prospects.length} companies in your workspace</p></div>
         <ExportCsvButton />
       </header>
+      <ConnectMenu />
       <section className="panel" aria-label="Prospect list">
         <div className="list-filters" aria-label="Prospect filters" role="group">
           <label>Market

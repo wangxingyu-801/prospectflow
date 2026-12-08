@@ -68,6 +68,13 @@
 .export-options { position: absolute; z-index: 5; right: 0; top: calc(100% + 6px); min-width: 165px; padding: 6px; background: white; border: 1px solid #dce5e7; border-radius: 10px; box-shadow: 0 8px 24px #172b351c; }
 .export-options button { display: block; width: 100%; padding: 10px 12px; text-align: left; border: 0; border-radius: 6px; background: transparent; cursor: pointer; color: #172b35; }
 .export-options button:hover, .export-options button:focus-visible { background: #e8f4ef; }
+.connect-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; margin: -12px 0 24px; }
+.connection-panel { align-self: stretch; }
+.connection-panel p, .connection-panel ol { margin: 12px 0; }
+.connection-panel ol { padding-left: 24px; }
+.connection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.connection-panel label { display: block; margin-top: 12px; }
+.connection-panel input, .connection-panel textarea { display: block; width: 100%; margin-top: 8px; padding: 10px; border: 1px solid #bdcdd2; border-radius: 6px; }
 .page-heading h1 { font-size: clamp(29px, 3vw, 39px); font-weight: 735; letter-spacing: -.04em; line-height: 1.15; }
 .page-heading p, .panel-heading p { color: var(--muted); margin-top: 5px; font-size: 14px; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; min-height: 42px; padding: 0 15px; font-size: 14px; font-weight: 650; cursor: pointer; }

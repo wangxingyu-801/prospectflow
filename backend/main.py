@@ -70,6 +70,8 @@ app.include_router(email_drafts_router)
 from .sales_pipeline import router as sales_pipeline_router
 
 app.include_router(sales_pipeline_router)
+from .data_connections import router as data_connections_router
+app.include_router(data_connections_router)
 job_store = DiscoveryJobStore()
 
 
