@@ -7,7 +7,6 @@ import { Discover } from './pages/Discover'
 import { NotFound, ProspectDetail, ProspectList } from './pages/Prospects'
 import type { Prospect } from './prospects'
 import { SearchHistory } from './pages/SearchHistory'
-import { PipelineBoard } from './pages/PipelineBoard'
 import { Account } from './pages/Account'
 import { Landing } from './pages/Landing'
 
@@ -15,7 +14,6 @@ const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/prospects', label: 'Prospects', icon: UsersRound },
-  { to: '/pipeline', label: 'Follow-up Pipeline', icon: UsersRound },
   { to: '/search-history', label: 'Search History', icon: Compass },
   { to: '/account', label: 'Account', icon: UsersRound },
 ]
@@ -98,7 +96,7 @@ function App() {
               <Route path="/dashboard" element={<Dashboard prospects={load.rows} />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/prospects" element={<ProspectList prospects={load.rows} />} />
-              <Route path="/pipeline" element={<PipelineBoard prospects={load.rows} />} />
+              <Route path="/pipeline" element={<Navigate to="/prospects" replace />} />
               <Route path="/batch-search" element={<Navigate to="/discover" replace />} />
               <Route path="/database-companies" element={<Navigate to="/prospects" replace />} />
               <Route path="/search-history" element={<SearchHistory />} />

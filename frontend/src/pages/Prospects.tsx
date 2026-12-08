@@ -6,15 +6,17 @@ import { markets, stages } from '../prospects'
 import type { Prospect } from '../prospects'
 import { EmailDrafts } from './EmailDrafts'
 import { SalesPipeline } from './SalesPipeline'
+import { ExportCsvButton } from './ExportCsvButton'
 
 export function ProspectList({ prospects }: { prospects: Prospect[] }) {
   const [filters, setFilters] = useSearchParams()
   const market = markets.find((value) => value === filters.get('market')) ?? ''
-  const stage = stages.find((value) => value === filters.get('stage')) ?? ''
+  const stageParam = filters.get('stage')
+  const stage = stageParam === 'other' ? 'other' : stages.find((value) => value === stageParam) ?? ''
   const followUp = filters.get('followUp') === '1'
   const rows = prospects.filter((company) =>
     (!market || company.market === market) &&
-    (!stage || company.stage === stage) &&
+    (!stage || (stage === 'other' ? !stages.some((known) => known === company.stage) : company.stage === stage)) &&
     (!followUp || company.followUp),
   )
 
@@ -29,6 +31,7 @@ export function ProspectList({ prospects }: { prospects: Prospect[] }) {
     <>
       <header className="page-heading">
         <div><h1>Prospects</h1><p>{prospects.length} companies in your workspace</p></div>
+        <ExportCsvButton />
       </header>
       <section className="panel" aria-label="Prospect list">
         <div className="list-filters" aria-label="Prospect filters" role="group">
@@ -42,6 +45,7 @@ export function ProspectList({ prospects }: { prospects: Prospect[] }) {
             <select value={stage} onChange={(event) => updateFilter('stage', event.target.value)}>
               <option value="">All stages</option>
               {stages.map((value) => <option key={value}>{value}</option>)}
+              <option value="other">Not set or other</option>
             </select>
           </label>
           <label className="filter-check">
