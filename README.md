@@ -10,6 +10,30 @@ Finding potential business customers often means searching across many websites,
 
 The application combines a React and TypeScript interface with a FastAPI backend and PostgreSQL. Tavily returns relevant web sources, while Gemini helps extract candidate companies and draft outreach messages. Users review the results before saving or using them.
 
+## Screenshots
+
+These screenshots use example data and a fictional product for demonstration. AI-generated company details and website suggestions require verification.
+
+### Home
+
+![ProspectFlow landing page](docs/screenshots/home.png)
+
+### Search and sources
+
+![Discover page showing a search and returned web sources](docs/screenshots/discover.png)
+
+### AI-assisted company extraction
+
+![Company candidates and suggested website domains](docs/screenshots/ai-extraction.png)
+
+### Dashboard and follow-up
+
+![Dashboard with example prospects and follow-up stages](docs/screenshots/dashboard.png)
+
+### Email drafts
+
+![An AI-generated outreach email draft for review](docs/screenshots/email-draft.png)
+
 ## ✨ Features
 
 1. **Discover** — choose a country or search worldwide, enter a company name or industry, and search the web with Tavily.
