@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 type Provider = 'google_sheets' | 'power_bi' | 'excel'
 
@@ -7,7 +7,15 @@ export function ConnectMenu() {
   const [token, setToken] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const menuRef = useRef<HTMLDetailsElement>(null)
   const url = `${window.location.origin}/api/connections/feed/data.csv`
+
+  function selectProvider(selected: Provider) {
+    setProvider(selected)
+    setToken('')
+    setMessage('')
+    if (menuRef.current) menuRef.current.open = false
+  }
 
   async function changeConnection(action: 'create' | 'revoke') {
     if (!provider) return
@@ -35,12 +43,12 @@ export function ConnectMenu() {
 
   return (
     <div className="connect-wrap">
-      <details className="export-menu">
+      <details className="export-menu" ref={menuRef}>
         <summary className="button button-primary">Connect to ▾</summary>
         <div className="export-options">
-          <button type="button" onClick={() => { setProvider('google_sheets'); setToken(''); setMessage('') }}>Google Sheets</button>
-          <button type="button" onClick={() => { setProvider('power_bi'); setToken(''); setMessage('') }}>Power BI</button>
-          <button type="button" onClick={() => { setProvider('excel'); setToken(''); setMessage('') }}>Excel</button>
+          <button type="button" onClick={() => selectProvider('google_sheets')}>Google Sheets</button>
+          <button type="button" onClick={() => selectProvider('power_bi')}>Power BI</button>
+          <button type="button" onClick={() => selectProvider('excel')}>Excel</button>
         </div>
       </details>
       {provider && <section className="panel connection-panel" aria-label="Connection setup">
