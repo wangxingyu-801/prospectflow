@@ -30,6 +30,10 @@ These screenshots use example data and a fictional product for demonstration. AI
 
 ![Dashboard with example prospects and follow-up stages](docs/screenshots/dashboard.png)
 
+### Prospects and connections
+
+![Prospects list with export and connection options](docs/screenshots/prospects.png)
+
 ### Email drafts
 
 ![An AI-generated outreach email draft for review](docs/screenshots/email-draft.png)
@@ -39,8 +43,10 @@ These screenshots use example data and a fictional product for demonstration. AI
 1. **Discover** — choose a country or search worldwide, enter a company name or industry, and search the web with Tavily.
 2. **Review and extract** — inspect the returned web sources and use Gemini to extract candidate companies. Verify the company, website, location and evidence before saving.
 3. **Organise prospects** — save companies to your account, review their profiles and sources, filter by market or stage, and mark follow-ups.
-4. **Manage follow-up** — view companies by sales stage and export saved companies as CSV.
+4. **Manage follow-up** — view companies by sales stage and identify prospects that need follow-up.
 5. **Draft outreach** — generate or write email drafts for review in a company profile. The app does not send outreach emails.
+6. **Export and connect** — download saved prospects as CSV or Excel, or set up read-only connections to Google Sheets, Excel and Power BI for refreshing data.
+7. **Choose a language** — switch the interface between English and Chinese.
 
 Accounts use email verification, login and password recovery. Search history is available in the workspace.
 
