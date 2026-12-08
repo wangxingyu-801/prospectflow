@@ -98,8 +98,6 @@ GitHub Actions runs backend tests with PostgreSQL, a frontend build and lint, an
 
 ## Current limitations
 
-- Search results are web sources, not a verified company database. A selected market guides the search but does not guarantee a company's headquarters or operating location.
-- Web search requests up to 10 sources. AI extraction currently examines up to the first five sources and returns up to five candidate companies.
-- AI-generated company details and email drafts can be inaccurate and require human review.
-- The deployed app currently limits each account to 5 web searches and 5 AI actions per UTC day, with separate site-wide limits of 10 for each category. Provider quotas and billing are independent of these application limits.
-- The Render URL retains the project's earlier name. Free hosting may take time to wake up after inactivity.
+- Search results and AI-generated details may be inaccurate; review company information and email drafts before using them.
+- Each account is limited to 5 web searches and 5 AI actions per UTC day; site-wide and provider limits also apply.
+- Free hosting may take time to wake up after inactivity.
