@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n'
 import { useEffect, useState } from 'react'
 
 type PipelineEvent = {
@@ -18,6 +19,7 @@ export function SalesPipeline({
   currentStage,
   onUpdated,
 }: Props) {
+  const t = useTranslation()
   const validStages = ['Discovered', 'Qualified', 'Contacted', 'Replied']
 
   const [stage, setStage] = useState(
@@ -82,19 +84,19 @@ export function SalesPipeline({
 
   return (
     <section className="panel company-detail detail-section">
-      <h2>Sales progress</h2>
+      <h2>{t("Sales progress")}</h2>
 
-      <p>Current stage: {currentStage}</p>
+      <p>{t("Current stage:")} {t(currentStage)}</p>
 
       <label>
-        Update stage
+        {t("Update stage")}
         <select
           value={stage}
           onChange={(event) => setStage(event.target.value)}
         >
           {validStages.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {t(item)}
             </option>
           ))}
         </select>
@@ -106,18 +108,18 @@ export function SalesPipeline({
         disabled={saving}
         onClick={() => void saveStage()}
       >
-        {saving ? 'Saving…' : 'Save stage'}
+        {saving ? t("Saving…") : t("Save stage")}
       </button>
 
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status">{t(message)}</p>}
 
-      <h3>Stage history</h3>
+      <h3>{t("Stage history")}</h3>
 
-      {events.length === 0 && <p>No stage changes recorded yet.</p>}
+      {events.length === 0 && <p>{t("No stage changes recorded yet.")}</p>}
 
       {events.map((event) => (
         <p key={event.id}>
-          {event.stage} · {new Date(event.created_at).toLocaleString()}
+          {t(event.stage)} · {new Date(event.created_at).toLocaleString()}
         </p>
       ))}
     </section>

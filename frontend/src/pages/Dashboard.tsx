@@ -1,3 +1,4 @@
+import { useMarketLabel, useTranslation } from '../i18n'
 import { ArrowRight, Bell, Building2, Compass, Globe2, Layers3 } from 'lucide-react'
 import { Link } from 'react-router'
 import { ProspectTable } from '../ProspectTable'
@@ -5,6 +6,8 @@ import { stages } from '../prospects'
 import type { Prospect } from '../prospects'
 
 export function Dashboard({ prospects }: { prospects: Prospect[] }) {
+  const t = useTranslation()
+  const marketLabel = useMarketLabel()
   const followUps = prospects.filter((company) => company.followUp)
   const metrics = [
     { label: 'Total prospects', value: prospects.length, icon: Building2 },
@@ -17,19 +20,19 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
     <>
       <header className="page-heading">
         <div>
-          <h1>Dashboard</h1>
-          <p>Monitor your prospects and see who needs a follow-up.</p>
+          <h1>{t("Dashboard")}</h1>
+          <p>{t("Monitor your prospects and see who needs a follow-up.")}</p>
         </div>
         <Link className="button button-primary" to="/discover">
-          <Compass size={17} aria-hidden="true" /> Discover companies
+          <Compass size={17} aria-hidden="true" /> {t("Discover companies")}
         </Link>
       </header>
 
       <div className="metric-grid">
         {metrics.map(({ label, value, icon: Icon }) => (
-          <section className="metric panel" key={label} aria-label={label}>
+          <section className="metric panel" key={label} aria-label={t(label)}>
             <span className="metric-icon"><Icon size={18} aria-hidden="true" /></span>
-            <span className="metric-label">{label}</span>
+            <span className="metric-label">{t(label)}</span>
             <strong>{value}</strong>
           </section>
         ))}
@@ -38,14 +41,14 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
       <div className="dashboard-grid">
         <section className="panel" aria-labelledby="pipeline-heading">
           <div className="panel-heading">
-            <div><h2 id="pipeline-heading">Sales stages</h2><p>Companies by current stage</p></div>
+            <div><h2 id="pipeline-heading">{t("Sales stages")}</h2><p>{t("Companies by current stage")}</p></div>
           </div>
           <ul className="stage-chart">
             {[...stages, ...Array.from(new Set(prospects.map((company) => company.stage))).filter((stage) => !stages.some((known) => known === stage))].map((stage) => {
               const count = prospects.filter((company) => company.stage === stage).length
               return (
                 <li key={stage}>
-                  <span>{stage}</span>
+                  <span>{t(stage)}</span>
                   <span className="bar-track" aria-hidden="true">
                     <span data-stage={stage} style={{ width: `${100 * count / (prospects.length || 1)}%` }} />
                   </span>
@@ -58,15 +61,15 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
 
         <section className="panel" aria-labelledby="follow-up-heading">
           <div className="panel-heading">
-            <div><h2 id="follow-up-heading">Needs follow-up</h2><p>Prospects with an outstanding action</p></div>
-            <Link className="text-link" to="/prospects?followUp=1">View follow-ups <ArrowRight size={15} aria-hidden="true" /></Link>
+            <div><h2 id="follow-up-heading">{t("Needs follow-up")}</h2><p>{t("Prospects with an outstanding action")}</p></div>
+            <Link className="text-link" to="/prospects?followUp=1">{t("View follow-ups")} <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
           <ul className="follow-up-list">
             {followUps.map((company) => (
               <li key={company.id}>
                 <Link to={`/prospects/${company.id}`}>
                   <span className="company-initial" aria-hidden="true">{company.name.slice(0, 1)}</span>
-                  <span><strong>{company.name}</strong><small>{company.market} · {company.stage}</small></span>
+                  <span><strong>{company.name}</strong><small>{marketLabel(company.market)} · {t(company.stage)}</small></span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </li>
@@ -77,8 +80,8 @@ export function Dashboard({ prospects }: { prospects: Prospect[] }) {
 
       <section className="panel" aria-labelledby="recent-heading">
         <div className="panel-heading">
-          <div><h2 id="recent-heading">Recent prospects</h2><p>Latest companies in the workspace</p></div>
-          <Link className="text-link" to="/prospects">View all <ArrowRight size={15} aria-hidden="true" /></Link>
+          <div><h2 id="recent-heading">{t("Recent prospects")}</h2><p>{t("Latest companies in the workspace")}</p></div>
+          <Link className="text-link" to="/prospects">{t("View all")} <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
         <ProspectTable rows={prospects.slice(0, 4)} />
       </section>

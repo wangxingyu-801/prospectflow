@@ -185,3 +185,7 @@
   .search-form, .search-form:has(select[name="source"]) { grid-template-columns: minmax(0, 1fr); }
   .search-form .button { justify-self: start; }
 }
+
+.language-selector { display: inline-flex; align-items: center; gap: 5px; }
+.language-selector select { color: #173a35; background: #fff; border: 1px solid #d5e3dc; border-radius: 8px; padding: 6px 8px; font-size: 13px; cursor: pointer; }
+.topbar { gap: 16px; }

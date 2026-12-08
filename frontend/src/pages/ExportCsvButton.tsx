@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n'
 import { useState } from 'react'
 
 const columns = ['id', 'name', 'domain', 'market', 'industry', 'stage', 'score', 'follow_up', 'description', 'fit_reason', 'source_url'] as const
@@ -10,6 +11,7 @@ function csvCell(value: string | number | boolean | null | undefined) {
 }
 
 export function ExportCsvButton() {
+  const t = useTranslation()
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
@@ -45,13 +47,13 @@ export function ExportCsvButton() {
   return (
     <>
       <details className="export-menu">
-        <summary className="button button-primary">{exporting ? 'Exporting…' : 'Export ▾'}</summary>
+        <summary className="button button-primary">{exporting ? t("Exporting…") : t("Export ▾")}</summary>
         <div className="export-options">
           <button type="button" disabled={exporting} onClick={() => void exportFile('csv')}>CSV (.csv)</button>
           <button type="button" disabled={exporting} onClick={() => void exportFile('xlsx')}>Excel (.xlsx)</button>
         </div>
       </details>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
     </>
   )
 }

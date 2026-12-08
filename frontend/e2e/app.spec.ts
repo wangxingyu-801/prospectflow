@@ -199,3 +199,17 @@ test('old database companies link opens prospects', async ({ page }) => {
   await expect(page).toHaveURL(/\/prospects$/)
   await expect(page.getByRole('heading', { name: 'Prospects' })).toBeVisible()
 })
+
+test('language selection persists and stage filters retain their values', async ({ page }) => {
+  await page.goto('/prospects')
+  await expect(page.getByText('Test Nordic Company')).toBeVisible()
+  await page.getByLabel('Language / 语言').selectOption('zh')
+  await expect(page.getByRole('heading', { name: '潜在客户' })).toBeVisible()
+  await page.getByLabel('销售阶段').selectOption('Qualified')
+  await expect(page.getByText('Test Nordic Company')).toBeVisible()
+  await page.getByLabel('销售阶段').selectOption('Contacted')
+  await expect(page.getByText('Test Nordic Company')).not.toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '潜在客户' })).toBeVisible()
+  await expect(page.getByLabel('销售阶段')).toHaveValue('Contacted')
+})

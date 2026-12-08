@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Pencil } from 'lucide-react'
 
@@ -9,6 +10,7 @@ type Draft = {
 }
 
 export function EmailDrafts({ companyId }: { companyId: string }) {
+  const t = useTranslation()
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -122,14 +124,14 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
 
   return (
     <section className="panel company-detail detail-section email-drafts">
-      <h2>Email drafts</h2>
+      <h2>{t("Email drafts")}</h2>
       <label className="email-field">
-        <span>Your product or service</span>
+        <span>{t("Your product or service")}</span>
         <input
           maxLength={1000}
           value={offering}
           onChange={(event) => setOffering(event.target.value)}
-          placeholder="e.g. pricing research for B2B SaaS companies"
+          placeholder={t("e.g. pricing research for B2B SaaS companies")}
         />
       </label>
 
@@ -139,12 +141,12 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
         disabled={generating}
         onClick={() => void generateDraft()}
       >
-        {generating ? 'Generating…' : 'Generate with Gemini'}
+        {generating ? t("Generating…") : t("Generate with Gemini")}
       </button>
 
       <form className="email-draft-form" onSubmit={(event) => void saveDraft(event)}>
         <div className="email-field">
-          <div className="email-field-heading"><label htmlFor={`draft-subject-${companyId}`}>Subject</label>
+          <div className="email-field-heading"><label htmlFor={`draft-subject-${companyId}`}>{t("Subject")}</label>
             <button type="button" className="email-edit-button" aria-label="Edit subject" onClick={() => subjectRef.current?.focus()}><Pencil size={16} aria-hidden="true" /></button></div>
           <input
             id={`draft-subject-${companyId}`}
@@ -157,7 +159,7 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
         </div>
 
         <div className="email-field">
-          <div className="email-field-heading"><label htmlFor={`draft-body-${companyId}`}>Draft</label>
+          <div className="email-field-heading"><label htmlFor={`draft-body-${companyId}`}>{t("Draft")}</label>
             <button type="button" className="email-edit-button" aria-label="Edit draft" onClick={() => bodyRef.current?.focus()}><Pencil size={16} aria-hidden="true" /></button></div>
           <textarea
             id={`draft-body-${companyId}`}
@@ -175,15 +177,15 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
           type="submit"
           disabled={saving}
         >
-          {saving ? 'Saving…' : 'Save draft'}
+          {saving ? t("Saving…") : t("Save draft")}
         </button>
       </form>
 
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status">{t(message)}</p>}
 
-      <h3>Saved drafts</h3>
+      <h3>{t("Saved drafts")}</h3>
 
-      {drafts.length === 0 && <p>No drafts saved yet.</p>}
+      {drafts.length === 0 && <p>{t("No drafts saved yet.")}</p>}
 
       {drafts.map((draft) => (
         <article className="detail-section" key={draft.id}>

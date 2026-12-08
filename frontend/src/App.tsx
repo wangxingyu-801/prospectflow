@@ -9,6 +9,7 @@ import type { Prospect } from './prospects'
 import { SearchHistory } from './pages/SearchHistory'
 import { Account } from './pages/Account'
 import { Landing } from './pages/Landing'
+import { LanguageSelector, useTranslation } from './i18n'
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -19,6 +20,7 @@ const navigation = [
 ]
 
 function App() {
+  const t = useTranslation()
   const location = useLocation()
   const [load, setLoad] = useState<
     | { status: 'loading' | 'error' | 'sign-in-required' }
@@ -62,7 +64,7 @@ function App() {
         </Link>
         <nav className="workspace-nav" aria-label="Main navigation">
           {navigation.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to}><Icon size={18} aria-hidden="true" /> {label}</NavLink>
+            <NavLink key={to} to={to}><Icon size={18} aria-hidden="true" /> {t(label)}</NavLink>
           ))}
         </nav>
       </aside>
@@ -71,24 +73,25 @@ function App() {
         <div className="topbar">
           <span className="demo-label">
             <span aria-hidden="true" />
-            {location.pathname === '/discover' ? 'Web search' : 'Database data'}
+            {t(location.pathname === '/discover' ? 'Web search' : 'Database data')}
           </span>
+          <LanguageSelector />
         </div>
         <div className="page-content">
                     {location.pathname === '/account' ? <Account /> : (
             <>
-          {load.status === 'loading' && <p className="panel empty-state" role="status">Loading prospects…</p>}
+          {load.status === 'loading' && <p className="panel empty-state" role="status">{t('Loading prospects…')}</p>}
           {load.status === 'sign-in-required' && (
             <div className="panel empty-state">
-              <h1>Welcome to ProspectFlow</h1>
-              <p>Log in or create an account to find and manage company prospects.</p>
-              <Link className="button button-primary mt-3" to="/account">Log in or sign up</Link>
+              <h1>{t('Welcome to ProspectFlow')}</h1>
+              <p>{t('Log in or create an account to find and manage company prospects.')}</p>
+              <Link className="button button-primary mt-3" to="/account">{t('Log in or sign up')}</Link>
             </div>
           )}
           {load.status === 'error' && (
             <div className="panel empty-state">
-              <p role="alert">Could not reach the prospects API.</p>
-              <button className="button button-primary mt-3" type="button" onClick={retry}>Try again</button>
+              <p role="alert">{t('Could not reach the prospects API.')}</p>
+              <button className="button button-primary mt-3" type="button" onClick={retry}>{t('Try again')}</button>
             </div>
           )}
           {load.status === 'ready' && (
@@ -102,7 +105,7 @@ function App() {
               <Route path="/search-history" element={<SearchHistory />} />
               <Route path="/prospects/:prospectId" element={<ProspectDetail prospects={load.rows} onUpdated={retry} />} />
               <Route path="/demo-prospects/:prospectId" element={<ProspectDetail prospects={load.demoRows} backTo="/discover" />} />
-              <Route path="*" element={<NotFound title="Page not found" to="/dashboard" label="Back to dashboard" />} />
+              <Route path="*" element={<NotFound title={t("Page not found")} to="/dashboard" label={t("Back to dashboard")} />} />
             </Routes>
           )}
                       </>

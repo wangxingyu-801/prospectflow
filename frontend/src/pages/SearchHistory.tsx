@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -17,6 +18,7 @@ type LoadState =
   | { status: 'ready'; records: SearchRecord[] }
 
 export function SearchHistory() {
+  const t = useTranslation()
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -58,31 +60,31 @@ export function SearchHistory() {
     <>
       <header className="page-heading">
         <div>
-          <h1>Search History</h1>
-          <p>Previously submitted searches</p>
+          <h1>{t("Search History")}</h1>
+          <p>{t("Previously submitted searches")}</p>
         </div>
       </header>
 
       <section className="panel" aria-label="Search history">
         {load.status === 'loading' && (
-          <p className="empty-state">Loading search history…</p>
+          <p className="empty-state">{t("Loading search history…")}</p>
         )}
 
         {load.status === 'error' && (
           <div className="empty-state">
-            <p role="alert">Could not load search history.</p>
+            <p role="alert">{t("Could not load search history.")}</p>
             <button
               className="button button-primary mt-3"
               type="button"
               onClick={retry}
             >
-              Try again
+              {t("Try again")}
             </button>
           </div>
         )}
 
         {load.status === 'ready' && load.records.length === 0 && (
-          <p className="empty-state">No searches yet.</p>
+          <p className="empty-state">{t("No searches yet.")}</p>
         )}
 
         {load.status === 'ready' && load.records.length > 0 && (
@@ -90,12 +92,12 @@ export function SearchHistory() {
             <table className="prospect-table">
               <thead>
                 <tr>
-                  <th scope="col">Keyword</th>
-                  <th scope="col">Market</th>
-                  <th scope="col">Source</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Result</th>
+                  <th scope="col">{t("Keyword")}</th>
+                  <th scope="col">{t("Market")}</th>
+                  <th scope="col">{t("Source")}</th>
+                  <th scope="col">{t("Status")}</th>
+                  <th scope="col">{t("Created")}</th>
+                  <th scope="col">{t("Result")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,10 +111,10 @@ export function SearchHistory() {
 
                   return (
                     <tr key={record.id}>
-                      <td>{record.keyword || 'Not specified'}</td>
-                      <td>{record.market ?? 'All markets'}</td>
+                      <td>{record.keyword || t("Not specified")}</td>
+                      <td>{record.market ?? t("All markets")}</td>
                       <td>{record.source}</td>
-                      <td>{record.status}</td>
+                      <td>{t(record.status)}</td>
                       <td>{new Date(record.created_at).toLocaleString()}</td>
                       <td>
                         {record.status === 'succeeded' ? (
@@ -120,7 +122,7 @@ export function SearchHistory() {
                             className="text-link"
                             to={`/discover?${params.toString()}`}
                           >
-                            View result
+                            {t("View result")}
                           </Link>
                         ) : (
                           '—'

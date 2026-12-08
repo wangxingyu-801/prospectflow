@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -5,6 +6,7 @@ type User = { id: number; email: string }
 type LinkMode = 'register' | 'reset'
 
 export function Account() {
+  const t = useTranslation()
   const navigate = useNavigate()
   const emailInput = useRef<HTMLInputElement>(null)
   const passwordInput = useRef<HTMLInputElement>(null)
@@ -111,38 +113,38 @@ export function Account() {
 
   return (
     <>
-      <header className="page-heading"><div><h1>Account</h1><p>Register and log in to your workspace.</p></div></header>
+      <header className="page-heading"><div><h1>{t("Account")}</h1><p>{t("Register and log in to your workspace.")}</p></div></header>
       <section className="panel company-detail batch-search-form account-form">
         {link ? (
           <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run(pendingRegistration ? 'verify' : 'complete') }}>
-            <h2>{link.mode === 'register' ? (pendingRegistration ? 'Verify your email' : 'Verify email and create password') : 'Reset your password'}</h2>
-            <p>{pendingRegistration ? 'Confirm your email to activate the account and password you chose.' : 'Choose a password to finish. This link can be used once.'}</p>
-            <label htmlFor="verification-email">Email</label>
+            <h2>{link.mode === 'register' ? (pendingRegistration ? t("Verify your email") : t("Verify email and create password")) : t("Reset your password")}</h2>
+            <p>{pendingRegistration ? t("Confirm your email to activate the account and password you chose.") : t("Choose a password to finish. This link can be used once.")}</p>
+            <label htmlFor="verification-email">{t("Email")}</label>
             <input ref={emailInput} id="verification-email" name="username" type="email" autoComplete="username" value={email} readOnly />
-            {!pendingRegistration && <><label htmlFor="new-password">New password — at least 10 characters</label>
-            <input ref={passwordInput} id="new-password" name="new-password" type="password" autoComplete="new-password" placeholder="Choose a new password" value={password} onChange={event => setPassword(event.target.value)} />
+            {!pendingRegistration && <><label htmlFor="new-password">{t("New password — at least 10 characters")}</label>
+            <input ref={passwordInput} id="new-password" name="new-password" type="password" autoComplete="new-password" placeholder={t("Choose a new password")} value={password} onChange={event => setPassword(event.target.value)} />
             </>}
-            <button className="button button-primary" type="submit" disabled={busy || !email}>{pendingRegistration ? 'Verify email' : 'Save password'}</button>
+            <button className="button button-primary" type="submit" disabled={busy || !email}>{pendingRegistration ? t("Verify email") : t("Save password")}</button>
           </form>
         ) : user ? (
           <>
-            <h2>Signed in</h2><p>{user.email}</p>
-            {preflight && <button className="button" type="button" disabled={busy} onClick={() => void run('test')}>Send test email</button>}
-            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('logout')}>Log out</button>
+            <h2>{t("Signed in")}</h2><p>{user.email}</p>
+            {preflight && <button className="button" type="button" disabled={busy} onClick={() => void run('test')}>{t("Send test email")}</button>}
+            <button className="button button-primary" type="button" disabled={busy} onClick={() => void run('logout')}>{t("Log out")}</button>
           </>
         ) : (
           <form className="batch-search-form" onSubmit={event => { event.preventDefault(); void run(signup ? 'register' : 'login') }}>
-            <label htmlFor="account-email">Email</label>
-            <input ref={emailInput} id="account-email" name="username" type="email" autoComplete="username" placeholder="Enter your email address" value={email} onChange={event => setEmail(event.target.value)} />
-            <label htmlFor="account-password">Password — at least 10 characters</label>
-            <input ref={passwordInput} id="account-password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
-            {signup && emailEnabled && <p>Choose a password now. We’ll email you a link to verify your account.</p>}
-            <button className="button button-primary" type="submit" disabled={busy}>{signup ? 'Sign up' : 'Log in'}</button>
-            <button className="button" type="button" onClick={() => { setSignup(!signup); setPassword(''); setMessage('') }}>{signup ? 'Already have an account? Log in' : 'Create an account'}</button>
-            {emailEnabled && <button className="button" type="button" disabled={busy} onClick={() => void run('reset')}>Forgot password?</button>}
+            <label htmlFor="account-email">{t("Email")}</label>
+            <input ref={emailInput} id="account-email" name="username" type="email" autoComplete="username" placeholder={t("Enter your email address")} value={email} onChange={event => setEmail(event.target.value)} />
+            <label htmlFor="account-password">{t("Password — at least 10 characters")}</label>
+            <input ref={passwordInput} id="account-password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} placeholder={t("Enter your password")} value={password} onChange={event => setPassword(event.target.value)} />
+            {signup && emailEnabled && <p>{t("Choose a password now. We’ll email you a link to verify your account.")}</p>}
+            <button className="button button-primary" type="submit" disabled={busy}>{signup ? t("Sign up") : t("Log in")}</button>
+            <button className="button" type="button" onClick={() => { setSignup(!signup); setPassword(''); setMessage('') }}>{signup ? t("Already have an account? Log in") : t("Create an account")}</button>
+            {emailEnabled && <button className="button" type="button" disabled={busy} onClick={() => void run('reset')}>{t("Forgot password?")}</button>}
           </form>
         )}
-        {message && <p role="status">{message}</p>}
+        {message && <p role="status">{t(message)}</p>}
       </section>
     </>
   )

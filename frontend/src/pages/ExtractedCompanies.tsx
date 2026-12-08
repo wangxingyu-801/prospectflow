@@ -1,8 +1,10 @@
+import { useTranslation } from '../i18n'
 import { useState } from 'react'
 
 type Candidate = { name: string; description: string; source_url: string; website?: string }
 
 export function ExtractedCompanies({ jobId, market }: { jobId: string; market: string }) {
+  const t = useTranslation()
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -26,14 +28,14 @@ export function ExtractedCompanies({ jobId, market }: { jobId: string; market: s
 
   return (
     <section className="panel detail-section" aria-labelledby="ai-candidates-heading">
-      <div className="panel-heading"><div><h2 id="ai-candidates-heading">AI company candidates</h2>
-        <p>Extract candidates from these sources and review the evidence before saving.</p></div></div>
+      <div className="panel-heading"><div><h2 id="ai-candidates-heading">{t("AI company candidates")}</h2>
+        <p>{t("Extract candidates from these sources and review the evidence before saving.")}</p></div></div>
       <div className="px-5 pb-5">
         <button className="button button-primary" type="button" disabled={loading} onClick={() => void extract()}>
-          {loading ? 'Extracting…' : candidates ? 'Extract again' : 'Extract companies with AI'}
+          {loading ? t("Extracting…") : candidates ? t("Extract again") : t("Extract companies with AI")}
         </button>
-        {error && <p role="alert">{error}</p>}
-        {candidates?.length === 0 && <p>No companies found in these sources.</p>}
+        {error && <p role="alert">{t(error)}</p>}
+        {candidates?.length === 0 && <p>{t("No companies found in these sources.")}</p>}
         {candidates?.map((candidate, index) => <CandidateForm key={`${version}-${index}`} candidate={candidate} market={market} />)}
       </div>
     </section>
@@ -41,6 +43,7 @@ export function ExtractedCompanies({ jobId, market }: { jobId: string; market: s
 }
 
 function CandidateForm({ candidate, market }: { candidate: Candidate; market: string }) {
+  const t = useTranslation()
   const [name, setName] = useState(candidate.name)
   const [domain, setDomain] = useState(candidate.website ?? '')
   const [companyMarket, setCompanyMarket] = useState(market)
@@ -72,18 +75,18 @@ function CandidateForm({ candidate, market }: { candidate: Candidate; market: st
 
   return (
     <form className="search-form border-t border-slate-200 mt-5 pt-5" onSubmit={(event) => void save(event)}>
-      <label>Company name<input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></label>
+      <label>{t("Company name")}<input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></label>
       <p>{candidate.description}</p>
-      <p>Evidence: <a className="text-link break-all" href={candidate.source_url} target="_blank" rel="noreferrer">{candidate.source_url}</a></p>
-      <label>Company website domain (verify before saving)
-        <input required maxLength={255} value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="e.g. company.com" />
+      <p>{t("Evidence:")} <a className="text-link break-all" href={candidate.source_url} target="_blank" rel="noreferrer">{candidate.source_url}</a></p>
+      <label>{t("Company website domain (verify before saving)")}
+        <input required maxLength={255} value={domain} onChange={(event) => setDomain(event.target.value)} placeholder={t("e.g. company.com")} />
       </label>
-      <label>Market (verify before saving)
-        <input maxLength={100} value={companyMarket} onChange={(event) => setCompanyMarket(event.target.value)} placeholder="Optional" />
+      <label>{t("Market (verify before saving)")}
+        <input maxLength={100} value={companyMarket} onChange={(event) => setCompanyMarket(event.target.value)} placeholder={t("Optional")} />
       </label>
-      <p>AI-suggested websites may be incorrect and are not independently verified. Check the website before saving. If none is suggested, enter it manually. The evidence link may be a third-party article.</p>
-      <button className="button button-primary" type="submit" disabled={saving || saved}>{saved ? 'Saved' : saving ? 'Saving…' : 'Save company'}</button>
-      {status && <p role="status">{status}</p>}
+      <p>{t("AI-suggested websites may be incorrect and are not independently verified. Check the website before saving. If none is suggested, enter it manually. The evidence link may be a third-party article.")}</p>
+      <button className="button button-primary" type="submit" disabled={saving || saved}>{saved ? t("Saved") : saving ? t("Saving…") : t("Save company")}</button>
+      {status && <p role="status">{t(status)}</p>}
     </form>
   )
 }

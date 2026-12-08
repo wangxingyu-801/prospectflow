@@ -1,3 +1,4 @@
+import { useMarketLabel, useTranslation } from '../i18n'
 import { ArrowUpRight, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
@@ -9,6 +10,8 @@ import { markets } from '../prospects'
 import { ExtractedCompanies } from './ExtractedCompanies'
 
 export function Discover() {
+  const t = useTranslation()
+  const marketLabel = useMarketLabel()
   const [params, setParams] = useSearchParams()
   const jobId = params.get('job')
   const liveSearchEnabled = import.meta.env.VITE_LIVE_SEARCH === '1'
@@ -88,37 +91,37 @@ export function Discover() {
   return (
     <>
       <header className="page-heading">
-        <div><h1>Discover</h1><p>Search the web for companies worldwide. Check company locations and sources before saving.</p></div>
+        <div><h1>{t("Discover")}</h1><p>{t("Search the web for companies worldwide. Check company locations and sources before saving.")}</p></div>
       </header>
       <form className="panel search-form" onSubmit={(event) => void search(event)}>
-        <label>Company or industry
-          <input key={jobId} name="keyword" maxLength={100} defaultValue={params.get('keyword') ?? ''} placeholder="e.g. workflow automation" />
+        <label>{t("Company or industry")}
+          <input key={jobId} name="keyword" maxLength={100} defaultValue={params.get('keyword') ?? ''} placeholder={t("e.g. workflow automation")} />
         </label>
-        <label>Market
+        <label>{t("Market")}
           <select key={jobId} name="market" defaultValue={params.get('market') ?? ''}>
-            <option value="">Worldwide</option>
-            {markets.map((market) => <option key={market}>{market}</option>)}
+            <option value="">{t("Worldwide")}</option>
+            {markets.map((market) => <option key={market} value={market}>{marketLabel(market)}</option>)}
           </select>
         </label>
         <button className="button button-primary disabled:opacity-65" type="submit" disabled={submitting || !liveSearchEnabled}>
-          <Search size={16} aria-hidden="true" /> {submitting ? 'Submitting…' : 'Search'}
+          <Search size={16} aria-hidden="true" /> {submitting ? t("Submitting…") : t("Search")}
         </button>
       </form>
-      {!liveSearchEnabled && <p className="panel empty-state mb-4" role="status">Web search is currently unavailable.</p>}
-      {submitError && <p className="panel empty-state mb-4" role="alert">{submitError}</p>}
+      {!liveSearchEnabled && <p className="panel empty-state mb-4" role="status">{t("Web search is currently unavailable.")}</p>}
+      {submitError && <p className="panel empty-state mb-4" role="alert">{t(submitError)}</p>}
       <section className="panel" aria-labelledby="results-heading">
         <div className="panel-heading">
           <div>
-            <h2 id="results-heading">{sources ? 'Web sources' : 'Search results'}</h2>
-            {rows && <p role="status">{rows.length} {rows.length === 1 ? 'company' : 'companies'}</p>}
-            {sources && <p role="status">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</p>}
+            <h2 id="results-heading">{sources ? t("Web sources") : t("Search results")}</h2>
+            {rows && <p role="status">{rows.length} {rows.length === 1 ? t("company") : t("companies")}</p>}
+            {sources && <p role="status">{sources.length} {sources.length === 1 ? t("source") : t("sources")}</p>}
           </div>
         </div>
-        {!jobId && <p className="empty-state">Enter a company or industry and choose a market to start. <Link className="text-link" to="/search-history">View search history</Link></p>}
-        {pending && <p className="empty-state" role="status">{waitingLabel}</p>}
-        {error && <p className="empty-state" role="alert">{error}</p>}
+        {!jobId && <p className="empty-state">{t("Enter a company or industry and choose a market to start.")} <Link className="text-link" to="/search-history">{t("View search history")}</Link></p>}
+        {pending && <p className="empty-state" role="status">{t(waitingLabel)}</p>}
+        {error && <p className="empty-state" role="alert">{t(error)}</p>}
         {rows && <ProspectTable rows={rows} detailBase="/demo-prospects" />}
-        {sources?.length === 0 && <p className="empty-state">No web sources found.</p>}
+        {sources?.length === 0 && <p className="empty-state">{t("No web sources found.")}</p>}
         {!!sources?.length && (
           <ul className="divide-y divide-slate-200 px-5">
             {sources.map((source) => (
