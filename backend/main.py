@@ -234,6 +234,17 @@ def list_companies(user: dict = Depends(current_user)):
         engine.dispose()
 
 
+@app.get("/api/companies-export.xlsx")
+def export_companies_excel(user: dict = Depends(current_user)):
+    from .excel_export import make_workbook
+
+    return Response(
+        content=make_workbook(list_companies(user)),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="prospectflow-prospects.xlsx"', "Cache-Control": "no-store"},
+    )
+
+
 
 from pydantic import BaseModel, Field
 from pydantic import field_validator
