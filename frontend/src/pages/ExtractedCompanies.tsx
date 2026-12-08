@@ -81,7 +81,7 @@ function CandidateForm({ candidate, market }: { candidate: Candidate; market: st
       <label>Market (verify before saving)
         <input maxLength={100} value={companyMarket} onChange={(event) => setCompanyMarket(event.target.value)} placeholder="Optional" />
       </label>
-      <p>Check that the website belongs to the company. If no website was found, enter it manually. The evidence link may be a third-party article.</p>
+      <p>AI-suggested websites may be incorrect and are not independently verified. Check the website before saving. If none is suggested, enter it manually. The evidence link may be a third-party article.</p>
       <button className="button button-primary" type="submit" disabled={saving || saved}>{saved ? 'Saved' : saving ? 'Saving…' : 'Save company'}</button>
       {status && <p role="status">{status}</p>}
     </form>
