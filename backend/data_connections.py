@@ -14,7 +14,7 @@ from .database import create_database_engine
 from .excel_export import COLUMNS
 
 router = APIRouter(prefix='/api/connections', tags=['connections'])
-Provider = Literal['google_sheets', 'power_bi']
+Provider = Literal['google_sheets', 'power_bi', 'excel']
 
 
 def engine_or_error():

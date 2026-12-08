@@ -22,7 +22,9 @@ def main():
     engine = create_database_engine()
     try:
         with engine.begin() as conn:
-            conn.exec_driver_sql((ROOT / 'backend/create_data_connections.sql').read_text())
+            for statement in (ROOT / 'backend/create_data_connections.sql').read_text().split(';'):
+                if statement.strip():
+                    conn.exec_driver_sql(statement)
     finally:
         engine.dispose()
     print('Connection table is ready.')

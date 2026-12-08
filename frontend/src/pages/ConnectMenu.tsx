@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-type Provider = 'google_sheets' | 'power_bi'
+type Provider = 'google_sheets' | 'power_bi' | 'excel'
 
 export function ConnectMenu() {
   const [provider, setProvider] = useState<Provider | null>(null)
@@ -40,10 +40,11 @@ export function ConnectMenu() {
         <div className="export-options">
           <button type="button" onClick={() => { setProvider('google_sheets'); setToken(''); setMessage('') }}>Google Sheets</button>
           <button type="button" onClick={() => { setProvider('power_bi'); setToken(''); setMessage('') }}>Power BI</button>
+          <button type="button" onClick={() => { setProvider('excel'); setToken(''); setMessage('') }}>Excel</button>
         </div>
       </details>
       {provider && <section className="panel connection-panel" aria-label="Connection setup">
-        <h2>Connect to {provider === 'google_sheets' ? 'Google Sheets' : 'Power BI'}</h2>
+        <h2>Connect to {provider === 'google_sheets' ? 'Google Sheets' : provider === 'excel' ? 'Excel' : 'Power BI'}</h2>
         <p>Generate a read-only key for your prospects. Generating a new key replaces the previous key for this tool.</p>
         <p>Keep this key private. Anyone with it can read your prospect data. Sharing a spreadsheet or query can expose it.</p>
         <div className="connection-actions">
@@ -62,6 +63,13 @@ export function ConnectMenu() {
             <li>Run <strong>refreshProspectFlow</strong> and approve the requested permissions. It replaces the contents of the sheet named ProspectFlow. Optionally add a time-driven trigger.</li>
           </ol>
           <textarea readOnly aria-label="Google Sheets connection script" value={script} rows={8} onFocus={(event) => event.currentTarget.select()} />
+        </> : provider === 'excel' ? <>
+          <ol>
+            <li>In Excel, open Data → Get Data → Blank Query or Power Query Editor (availability varies by Excel version).</li>
+            <li>Open Advanced Editor, paste the query below, and replace YOUR_CONNECTION_KEY with your key. Choose Anonymous if asked for web credentials.</li>
+            <li>Load the query into a worksheet. Use Data → Refresh All to update it; automatic refresh settings depend on your Excel version.</li>
+          </ol>
+          <textarea readOnly aria-label="Excel connection query" value={powerQuery} rows={6} onFocus={(event) => event.currentTarget.select()} />
         </> : <>
           <ol>
             <li>In Power BI Desktop, choose Get data → Blank query, then open Advanced Editor.</li>
