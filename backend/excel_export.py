@@ -4,7 +4,7 @@ from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 import re
 
-COLUMNS = ('id', 'name', 'domain', 'market', 'industry', 'stage', 'score', 'follow_up', 'description', 'fit_reason', 'source_url')
+COLUMNS = ('name', 'domain', 'market', 'stage', 'score', 'follow_up', 'description', 'source_url')
 
 
 def make_workbook(companies: list[dict]) -> bytes:

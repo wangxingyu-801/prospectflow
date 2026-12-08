@@ -67,23 +67,22 @@ def connection_feed(authorization: str = Header(default='')):
     engine = engine_or_error()
     try:
         with engine.connect() as conn:
-            connection = conn.execute(text('SELECT user_id, provider FROM data_connections WHERE token_hash = :token_hash'),
-                                      {'token_hash': hash_token(token)}).mappings().first()
+            user_id = conn.execute(text('SELECT user_id FROM data_connections WHERE token_hash = :token_hash'),
+                                   {'token_hash': hash_token(token)}).scalar_one_or_none()
     except SQLAlchemyError as error:
         raise HTTPException(503, 'Connection service is unavailable.') from error
     finally:
         engine.dispose()
-    if connection is None:
+    if user_id is None:
         raise HTTPException(401, 'Invalid connection key.')
     from .main import list_companies
-    companies = list_companies({'id': connection['user_id']})
-    columns = tuple(column for column in COLUMNS if column not in ('industry', 'fit_reason')) if connection['provider'] == 'google_sheets' else COLUMNS
+    companies = list_companies({'id': user_id})
     output = io.StringIO(newline='')
     writer = csv.writer(output, lineterminator='\r\n')
-    writer.writerow(columns)
+    writer.writerow(COLUMNS)
     for company in companies:
         row = []
-        for column in columns:
+        for column in COLUMNS:
             value = company.get(column)
             if isinstance(value, str) and re.match(r'^\s*[=+\-@\t\r]', value):
                 value = "'" + value

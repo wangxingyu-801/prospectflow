@@ -1,7 +1,7 @@
 import { useTranslation } from '../i18n'
 import { useState } from 'react'
 
-const columns = ['id', 'name', 'domain', 'market', 'industry', 'stage', 'score', 'follow_up', 'description', 'fit_reason', 'source_url'] as const
+const columns = ['name', 'domain', 'market', 'stage', 'score', 'follow_up', 'description', 'source_url'] as const
 type Company = Partial<Record<(typeof columns)[number], string | number | boolean | null>>
 
 function csvCell(value: string | number | boolean | null | undefined) {
