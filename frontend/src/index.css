@@ -139,6 +139,19 @@
 .company-detail dt { font-size: 13px; color: var(--muted); }
 .company-detail dd { margin-top: 4px; font-weight: 640; overflow-wrap: anywhere; }
 .detail-section { margin-top: 17px; }
+.email-drafts { display: grid; gap: 16px; justify-items: start; }
+.email-field, .email-draft-form { width: min(100%, 760px); }
+.email-draft-form { display: grid; gap: 16px; }
+.email-field { display: grid; gap: 7px; font-size: 13px; font-weight: 650; }
+.email-field :is(input, textarea) { width: 100%; padding: 11px 12px; border: 1px solid #9aadb8; border-radius: 8px; background: #f5f7f8; color: #172635; font: inherit; font-size: 14px; font-weight: 400; }
+.email-field input { min-height: 44px; }
+.email-field textarea { min-height: 170px; resize: vertical; }
+.email-field :is(input, textarea):focus { outline: 2px solid #187567; outline-offset: 1px; background: #fff; }
+.email-field input::placeholder { color: #687d89; opacity: 1; }
+.email-field-heading { display: flex; align-items: center; justify-content: space-between; }
+.email-edit-button { display: inline-flex; align-items: center; padding: 5px; border: 0; border-radius: 5px; color: #176f65; background: transparent; cursor: pointer; }
+.email-edit-button:hover, .email-edit-button:focus-visible { background: #e6f4f1; }
+.email-draft-form > .button { justify-self: start; }
 .detail-section > p { margin-bottom: 0; }
 
 @media (max-width: 1000px) {

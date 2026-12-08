@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Pencil } from 'lucide-react'
 
 type Draft = {
   id: number
@@ -15,6 +16,8 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
   const [saving, setSaving] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [offering, setOffering] = useState('')
+  const subjectRef = useRef<HTMLInputElement>(null)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -42,7 +45,7 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
     return () => controller.abort()
   }, [companyId])
 
-    async function generateDraft() {
+  async function generateDraft() {
     if (generating) return
 
     setGenerating(true)
@@ -70,7 +73,6 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
 
       setSubject(data.subject)
       setBody(data.body)
-      setMessage('Draft generated. Review it before saving.')
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -119,11 +121,10 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
   }
 
   return (
-    <section className="panel company-detail detail-section">
+    <section className="panel company-detail detail-section email-drafts">
       <h2>Email drafts</h2>
-      <p>Write and save drafts for review. Emails are not sent.</p>
-            <label>
-        Your product or service
+      <label className="email-field">
+        <span>Your product or service</span>
         <input
           maxLength={1000}
           value={offering}
@@ -131,8 +132,6 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
           placeholder="e.g. pricing research for B2B SaaS companies"
         />
       </label>
-
-      <p>Generating will replace the current subject and draft text.</p>
 
       <button
         className="button button-primary"
@@ -143,27 +142,33 @@ export function EmailDrafts({ companyId }: { companyId: string }) {
         {generating ? 'Generating…' : 'Generate with Gemini'}
       </button>
 
-      <form className="search-form" onSubmit={(event) => void saveDraft(event)}>
-        <label>
-          Subject
+      <form className="email-draft-form" onSubmit={(event) => void saveDraft(event)}>
+        <div className="email-field">
+          <div className="email-field-heading"><label htmlFor={`draft-subject-${companyId}`}>Subject</label>
+            <button type="button" className="email-edit-button" aria-label="Edit subject" onClick={() => subjectRef.current?.focus()}><Pencil size={16} aria-hidden="true" /></button></div>
           <input
+            id={`draft-subject-${companyId}`}
+            ref={subjectRef}
             required
             maxLength={300}
             value={subject}
             onChange={(event) => setSubject(event.target.value)}
           />
-        </label>
+        </div>
 
-        <label>
-          Draft
+        <div className="email-field">
+          <div className="email-field-heading"><label htmlFor={`draft-body-${companyId}`}>Draft</label>
+            <button type="button" className="email-edit-button" aria-label="Edit draft" onClick={() => bodyRef.current?.focus()}><Pencil size={16} aria-hidden="true" /></button></div>
           <textarea
+            id={`draft-body-${companyId}`}
+            ref={bodyRef}
             required
             maxLength={10000}
             rows={8}
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />
-        </label>
+        </div>
 
         <button
           className="button button-primary"
